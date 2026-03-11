@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask AI</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- Marked.js and DOMPurify for safe Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Main App Layout -->
+    <div id="app-container" class="app-container hidden">
+        
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-btn">
+                    <i data-feather="box"></i> <!-- Placeholder for Ask AI Logo -->
+                </div>
+                <button class="collapse-btn"><i data-feather="sidebar"></i></button>
+            </div>
+            
+            <div class="sidebar-menu">
+                <button id="new-chat-btn" class="menu-item active">
+                    <i data-feather="edit"></i> New chat
+                </button>
+                <button class="menu-item">
+                    <i data-feather="search"></i> Search chats
+                </button>
+                <button class="menu-item">
+                    <i data-feather="image"></i> Images
+                </button>
+                <button class="menu-item">
+                    <i data-feather="folder"></i> Projects
+                </button>
+            </div>
+            
+            <div class="history-list" id="history-list">
+                <div class="history-label">Your chats</div>
+                <!-- Chat history items appended here -->
+            </div>
+            
+            <div class="user-menu" id="user-menu">
+                <div class="user-avatar" id="avatar-initial">G</div>
+                <div class="user-info">
+                    <span class="user-name" id="profile-name">Guest</span>
+                    <span class="user-tier" id="profile-action-text" onclick="openAuthModal()" style="cursor:pointer; color:var(--accent); text-decoration:underline;">Sign up or Log in</span>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Chat Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="model-select">Ask AI <i data-feather="chevron-down"></i></button>
+                <div class="header-actions" id="header-actions">
+                    <button id="top-signin-btn" class="sign-in-btn hidden" onclick="openAuthModal()">Sign in</button>
+                    <button class="icon-btn auth-item hidden"><i data-feather="user-plus"></i></button>
+                    <button class="icon-btn auth-item hidden"><i data-feather="refresh-cw"></i></button>
+                </div>
+            </header>
+            
+            <!-- Chat Messages Container -->
+            <div class="chat-container" id="chat-container">
+                <div class="chat-welcome" id="chat-welcome">
+                    <h1>How can I help you?</h1>
+                </div>
+                <!-- Messages appended here -->
+            </div>
+            
+            <!-- Input Area -->
+            <div class="input-container">
+                <div class="input-box">
+                    <button class="attach-btn"><i data-feather="plus"></i></button>
+                    <textarea 
+                        id="user-input" 
+                        placeholder="Type a message..."
+                        rows="1"
+                    ></textarea>
+                    <div class="input-actions">
+                        <button class="mic-btn"><i data-feather="mic"></i></button>
+                        <button id="send-btn" class="send-btn" disabled>
+                            <div class="sound-wave-icon"><i data-feather="arrow-up"></i></div>
+                        </button>
+                    </div>
+                </div>
+                <!-- Suggestion Pills -->
+                <div class="prompt-suggestions" id="prompt-suggestions">
+                    <button class="suggestion-btn"><i data-feather="edit-2"></i> Help me write</button>
+                    <button class="suggestion-btn"><i data-feather="book-open"></i> Learn about</button>
+                    <button class="suggestion-btn"><i data-feather="image"></i> Analyze Image</button>
+                    <button class="suggestion-btn"><i data-feather="align-left"></i> Summarize text</button>
+                    <button class="suggestion-btn">+ See More</button>
+                </div>
+                <div class="disclaimer">
+                    Ask AI can make mistakes. Check important info.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="auth-modal hidden">
+        <div class="auth-modal-content">
+            <div class="auth-modal-header">
+                <h2 id="auth-modal-title">Sign in to Ask AI</h2>
+                <button class="close-modal-btn" onclick="closeAuthModal()"><i data-feather="x"></i></button>
+            </div>
+            <div id="auth-error-msg" class="auth-error-msg hidden"></div>
+            <div class="auth-form" id="auth-form">
+                <div class="name-fields hidden" id="auth-name-fields">
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="auth-fullname" placeholder="John Doe" autocomplete="off">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Email ID</label>
+                    <input type="text" id="auth-email" placeholder="example@email.com" autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" placeholder="••••••••">
+                </div>
+                <button id="auth-submit-btn" class="auth-submit-btn">Continue</button>
+            </div>
+            <div class="auth-footer">
+                <span id="auth-toggle-text">Don't have an account? <a href="#" id="auth-toggle-link">Sign up</a></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profile-modal" class="auth-modal hidden">
+        <div class="auth-modal-content">
+            <div class="auth-modal-header">
+                <h2>Your Profile</h2>
+                <button class="close-modal-btn" onclick="closeProfileModal()"><i data-feather="x"></i></button>
+            </div>
+            <div id="profile-error-msg" class="auth-error-msg hidden"></div>
+            <div id="profile-success-msg" class="auth-error-msg hidden" style="color:#4ade80;"></div>
+            <div class="auth-form" id="profile-form">
+                <div class="input-group">
+                    <label>Email ID</label>
+                    <input type="text" id="profile-email" disabled style="opacity:0.6; cursor:not-allowed;">
+                </div>
+                <div class="name-fields">
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="profile-fullname" placeholder="Full Name" autocomplete="off">
+                    </div>
+                </div>
+                <button id="profile-save-btn" class="auth-submit-btn">Save Changes</button>
+                <button id="profile-logout-btn" class="auth-submit-btn" style="background-color: transparent; border: 1px solid rgba(255,255,255,0.1); margin-top: 15px;">Log Out</button>
+            </div>
+        </div>
+    </div>
+
+    <script>feather.replace();</script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

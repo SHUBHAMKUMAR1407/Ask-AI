@@ -1,0 +1,19 @@
+--- Users ---
+ID: 69b0cf876fdb8ad842674599, Username: testuser3testuser@exadb@test.commple.com, FullName: DB Test
+ID: 69b0d1e76fdb8ad8426745a2, Username: shubham@gmail.comshubham@gmail.com, FullName: Shubham Kumar
+ID: 69b0d2326fdb8ad8426745a3, Username: shubham@gmail.com, FullName: Shubham Kumar
+
+--- Chats ---
+ID: 69b0cf966fdb8ad84267459a, UserID: 69b0cf876fdb8ad842674599, Title: New DB test
+ID: 69b0d0136fdb8ad84267459d, UserID: 69b0ba95e85b61ecc3801f99, Title: HEY!!
+ID: 69b0d39884526af23c36c12f, UserID: 69b0ba95e85b61ecc3801f99, Title: hey
+
+--- Messages ---
+ID: 69b0cf9b6fdb8ad84267459b, ChatID: 69b0cf966fdb8ad84267459a, Role: user
+ID: 69b0cf9b6fdb8ad84267459c, ChatID: 69b0cf966fdb8ad84267459a, Role: bot
+ID: 69b0d0166fdb8ad84267459e, ChatID: 69b0d0136fdb8ad84267459d, Role: user
+ID: 69b0d0166fdb8ad84267459f, ChatID: 69b0d0136fdb8ad84267459d, Role: bot
+ID: 69b0d02d6fdb8ad8426745a0, ChatID: 69b0d0136fdb8ad84267459d, Role: user
+ID: 69b0d02d6fdb8ad8426745a1, ChatID: 69b0d0136fdb8ad84267459d, Role: bot
+ID: 69b0d39c84526af23c36c130, ChatID: 69b0d39884526af23c36c12f, Role: user
+ID: 69b0d39c84526af23c36c131, ChatID: 69b0d39884526af23c36c12f, Role: bot

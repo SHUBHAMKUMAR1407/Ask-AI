@@ -1,0 +1,10 @@
+Searching for User ID: 69b0ba95e85b61ecc3801f99
+
+Checking DB: ask_ai
+Not found in ask_ai.users
+
+Checking DB: admin
+Error checking admin.users: (Unauthorized) not authorized on admin to execute command { find: "users", filter: { _id: ObjectID("69b0ba95e85b61ecc3801f99") }, limit: 1, singleBatch: true, lsid: { id: {4 [208 217 145 67 84 213 70 43 176 184 111 221 72 104 14 226]} }, $clusterTime: { clusterTime: {1773196694 3}, signature: { hash: {0 [88 154 251 7 255 195 184 79 168 52 110 1 147 193 122 214 14 144 199 143]}, keyId: 7560737866691641344.000000 } }, $db: "admin" }, full error: {'ok': 0, 'errmsg': '(Unauthorized) not authorized on admin to execute command { find: "users", filter: { _id: ObjectID("69b0ba95e85b61ecc3801f99") }, limit: 1, singleBatch: true, lsid: { id: {4 [208 217 145 67 84 213 70 43 176 184 111 221 72 104 14 226]} }, $clusterTime: { clusterTime: {1773196694 3}, signature: { hash: {0 [88 154 251 7 255 195 184 79 168 52 110 1 147 193 122 214 14 144 199 143]}, keyId: 7560737866691641344.000000 } }, $db: "admin" }', 'code': 8000, 'codeName': 'AtlasError'}
+
+Checking DB: local
+Error checking local.users: (Unauthorized) not authorized on local to execute command { find: "users", filter: { _id: ObjectID("69b0ba95e85b61ecc3801f99") }, limit: 1, singleBatch: true, lsid: { id: {4 [208 217 145 67 84 213 70 43 176 184 111 221 72 104 14 226]} }, $clusterTime: { clusterTime: {1773196694 3}, signature: { hash: {0 [88 154 251 7 255 195 184 79 168 52 110 1 147 193 122 214 14 144 199 143]}, keyId: 7560737866691641344.000000 } }, $db: "local" }, full error: {'ok': 0, 'errmsg': '(Unauthorized) not authorized on local to execute command { find: "users", filter: { _id: ObjectID("69b0ba95e85b61ecc3801f99") }, limit: 1, singleBatch: true, lsid: { id: {4 [208 217 145 67 84 213 70 43 176 184 111 221 72 104 14 226]} }, $clusterTime: { clusterTime: {1773196694 3}, signature: { hash: {0 [88 154 251 7 255 195 184 79 168 52 110 1 147 193 122 214 14 144 199 143]}, keyId: 7560737866691641344.000000 } }, $db: "local" }', 'code': 8000, 'codeName': 'AtlasError'}
