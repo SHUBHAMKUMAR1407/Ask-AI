@@ -37,8 +37,11 @@ google = oauth.register(
 )
 
 # MongoDB Connection
-MONGO_URI = os.environ.get('MONGO_URI', 'mongodb://localhost:27017/')
+MONGO_URI = os.environ.get('MONGO_URI')
 try:
+    if not MONGO_URI:
+        MONGO_URI = 'mongodb://localhost:27017/'
+        print("Warning: MONGO_URI not found in environment, falling back to localhost.")
     client = MongoClient(MONGO_URI)
     db = client.ask_ai
     users_collection = db.users
