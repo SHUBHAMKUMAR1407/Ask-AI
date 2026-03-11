@@ -42,13 +42,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- INITIALIZATION ---
     function init() {
-        showApp();
+        const urlParams = new URLSearchParams(window.location.search);
+        const chatIdFromUrl = urlParams.get('chat');
+
+        showApp(!!chatIdFromUrl);
+        
         if (token) {
-            loadHistory();
+            loadHistory().then(() => {
+                if (chatIdFromUrl) {
+                    loadChatMessages(chatIdFromUrl);
+                }
+            });
         }
     }
 
-    function showApp() {
+    function showApp(skipWelcome = false) {
         appContainer.classList.remove('hidden');
         
         const topSigninBtn = document.getElementById('top-signin-btn');
@@ -84,18 +92,35 @@ document.addEventListener('DOMContentLoaded', () => {
             authItems.forEach(item => item.classList.add('hidden'));
             if(sidebar) sidebar.style.display = 'none';
         }
-        resetChatUI();
+        resetChatUI(false, skipWelcome);
     }
 
-    function resetChatUI() {
+    function resetChatUI(clearUrl = false, skipWelcome = false) {
         currentChatId = null;
         chatContainer.innerHTML = '';
-        chatContainer.appendChild(chatWelcome);
-        chatWelcome.style.display = 'flex';
-        if(document.getElementById('prompt-suggestions')) {
-            document.getElementById('prompt-suggestions').style.display = 'flex';
+        
+        if (!skipWelcome) {
+            chatContainer.appendChild(chatWelcome);
+            chatWelcome.style.display = 'flex';
+            if(document.getElementById('prompt-suggestions')) {
+                document.getElementById('prompt-suggestions').style.display = 'flex';
+            }
+        } else {
+            // Show loader if we are skipping welcome (means we are about to load a chat)
+            chatWelcome.style.display = 'none';
+            if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
+            chatContainer.innerHTML = '<div class="chat-loader"><i data-feather="loader" class="spin"></i></div>';
+            feather.replace();
         }
+        
         document.querySelectorAll('.history-btn').forEach(btn => btn.classList.remove('active'));
+        
+        if (clearUrl) {
+            // Remove chat from URL without reloading
+            const url = new URL(window.location);
+            url.searchParams.delete('chat');
+            window.history.pushState({}, '', url);
+        }
     }
 
     function scrollToBottom() {
@@ -278,19 +303,91 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderSidebarHistory(chats) {
         historyList.innerHTML = '<div class="history-label">Your chats</div>';
         chats.forEach(chat => {
+            const container = document.createElement('div');
+            container.className = 'history-item-container';
+
             const btn = document.createElement('button');
             btn.className = 'history-btn';
             if (chat._id === currentChatId) btn.classList.add('active');
             btn.textContent = chat.title;
             btn.addEventListener('click', () => loadChatMessages(chat._id));
-            historyList.appendChild(btn);
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-chat-btn';
+            deleteBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>';
+            deleteBtn.title = "Delete Chat";
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); // Prevent loading the chat when deleting
+                deleteChatAction(chat._id, chat.title);
+            });
+
+            container.appendChild(btn);
+            container.appendChild(deleteBtn);
+            historyList.appendChild(container);
         });
     }
 
-    newChatBtn.addEventListener('click', resetChatUI);
+    let chatToDeleteId = null;
+    let chatToDeleteTitle = "";
+
+    window.closeDeleteModal = function() {
+        document.getElementById('delete-modal').classList.add('hidden');
+        chatToDeleteId = null;
+        chatToDeleteTitle = "";
+    };
+
+    function deleteChatAction(chatId, chatTitle) {
+        if (!token) return;
+        
+        chatToDeleteId = chatId;
+        chatToDeleteTitle = chatTitle;
+        
+        const deleteModal = document.getElementById('delete-modal');
+        deleteModal.classList.remove('hidden');
+    }
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+        if (!chatToDeleteId || !token) return;
+        
+        const deleteBtn = document.getElementById('confirm-delete-btn');
+        deleteBtn.textContent = 'Deleting...';
+        deleteBtn.disabled = true;
+
+        try {
+            const res = await fetch(`/api/chats/${chatToDeleteId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (res.ok) {
+                if (currentChatId === chatToDeleteId) {
+                    resetChatUI();
+                }
+                loadHistory();
+                window.closeDeleteModal();
+            } else {
+                alert("Failed to delete the chat. Please try again.");
+            }
+        } catch (e) {
+            console.error("Delete chat error", e);
+            alert("An error occurred while deleting the chat.");
+        } finally {
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.disabled = false;
+        }
+    });
+
+    newChatBtn.addEventListener('click', () => resetChatUI(true));
 
     async function loadChatMessages(chatId) {
         if (!token) return;
+        
+        // Hide welcome screen immediately and show loader
+        chatWelcome.style.display = 'none';
+        if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
+        chatContainer.innerHTML = '<div class="chat-loader"><i data-feather="loader" class="spin"></i></div>';
+        feather.replace();
+
         try {
             const res = await fetch(`/api/chats/${chatId}/messages`, {
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -300,14 +397,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentChatId = chatId;
                 loadHistory(); 
 
+                // Update URL to reflect current chat
+                const url = new URL(window.location);
+                url.searchParams.set('chat', chatId);
+                window.history.pushState({}, '', url);
+
                 chatContainer.innerHTML = '';
                 if (messages.length === 0) {
                     chatContainer.appendChild(chatWelcome);
                     chatWelcome.style.display = 'flex';
                     if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'flex';
                 } else {
-                    chatWelcome.style.display = 'none';
-                    if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
                     messages.forEach(msg => {
                         appendMessageToUI(msg.content, msg.role, msg.emotion);
                     });
@@ -350,6 +450,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     const data = await res.json();
                     currentChatId = data.chat_id;
                     loadHistory(); 
+
+                    // Update URL to reflect new chat
+                    const url = new URL(window.location);
+                    url.searchParams.set('chat', currentChatId);
+                    window.history.pushState({}, '', url);
                 }
             } catch (e) { console.error(e); }
         }
@@ -403,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const jsonStr = part.substring(6);
                     try {
                         const data = JSON.parse(jsonStr);
-                        if (data.emotion) {
+                        if (data.emotion && data.emotion !== 'neutral') {
                             botMsgContent.parentElement.insertAdjacentHTML('beforeend', `<div class="msg-emotion">Detected tone: <span>${data.emotion}</span></div>`);
                         }
                         if (data.text) {

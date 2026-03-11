@@ -169,6 +169,18 @@ def create_chat(current_user):
     }).inserted_id
     return jsonify({"chat_id": str(chat_id), "title": "New Chat"}), 201
 
+@app.route("/api/chats/<chat_id>", methods=["DELETE"])
+@token_required
+def delete_chat(current_user, chat_id):
+    chat = chats_collection.find_one({"_id": ObjectId(chat_id), "user_id": current_user['_id']})
+    if not chat:
+        return jsonify({"message": "Chat not found"}), 404
+        
+    messages_collection.delete_many({"chat_id": ObjectId(chat_id)})
+    chats_collection.delete_one({"_id": ObjectId(chat_id)})
+    
+    return jsonify({"message": "Chat deleted successfully"}), 200
+
 @app.route("/api/chats/<chat_id>/messages", methods=["GET"])
 @token_required
 def get_messages(current_user, chat_id):
@@ -223,6 +235,7 @@ def detect_emotion(text):
     - sad
     - angry
     - confused
+    - curious
     - neutral
 
     Text: "{text}"
@@ -233,7 +246,7 @@ def detect_emotion(text):
         emotion = response_text.strip().lower()
         emotion = re.sub(r'[^\w\s]', '', emotion)
         
-        valid_emotions = ["happy", "sad", "angry", "confused", "neutral"]
+        valid_emotions = ["happy", "sad", "angry", "confused", "curious", "neutral"]
         return emotion if emotion in valid_emotions else "neutral"
     except Exception as e:
         print(f"Error in emotion detection: {e}")
@@ -252,6 +265,8 @@ def generate_response(text, emotion, chat_history_context=""):
         tone_instructions = "Respond in a cheerful, enthusiastic, and positive tone."
     elif emotion == "confused":
         tone_instructions = "Explain things extremely clearly and simply. Break things down step-by-step."
+    elif emotion == "curious":
+        tone_instructions = "Respond with an informative, engaging, and detailed tone. Provide context."
     else:
         tone_instructions = "Respond normally, helpful and polite."
 
@@ -357,6 +372,8 @@ def chat():
             tone_instructions = "Respond in a cheerful, enthusiastic tone."
         elif emotion == "confused":
             tone_instructions = "Explain things extremely clearly and simply step-by-step."
+        elif emotion == "curious":
+            tone_instructions = "Respond with an informative, engaging, and detailed tone. Provide context."
         else:
             tone_instructions = "Respond normally, helpful and polite."
 
