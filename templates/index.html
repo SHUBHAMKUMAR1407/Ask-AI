@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,11 +16,12 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
 
     <!-- Main App Layout -->
     <div id="app-container" class="app-container hidden">
-        
+
         <!-- Sidebar -->
         <nav class="sidebar">
             <div class="sidebar-header">
@@ -28,7 +30,7 @@
                 </div>
                 <button class="collapse-btn"><i data-feather="sidebar"></i></button>
             </div>
-            
+
             <div class="sidebar-menu">
                 <button id="new-chat-btn" class="menu-item active">
                     <i data-feather="edit"></i> New chat
@@ -43,21 +45,22 @@
                     <i data-feather="folder"></i> Projects
                 </button>
             </div>
-            
+
             <div class="history-list" id="history-list">
                 <div class="history-label">Your chats</div>
                 <!-- Chat history items appended here -->
             </div>
-            
+
             <div class="user-menu" id="user-menu">
                 <div class="user-avatar" id="avatar-initial">G</div>
                 <div class="user-info">
                     <span class="user-name" id="profile-name">Guest</span>
-                    <span class="user-tier" id="profile-action-text" onclick="openAuthModal()" style="cursor:pointer; color:var(--accent); text-decoration:underline;">Sign up or Log in</span>
+                    <span class="user-tier" id="profile-action-text" onclick="openAuthModal()"
+                        style="cursor:pointer; color:var(--accent); text-decoration:underline;">Sign up or Log in</span>
                 </div>
             </div>
         </nav>
-        
+
         <!-- Main Chat Area -->
         <main class="main-content">
             <header class="top-header">
@@ -68,7 +71,7 @@
                     <button class="icon-btn auth-item hidden"><i data-feather="refresh-cw"></i></button>
                 </div>
             </header>
-            
+
             <!-- Chat Messages Container -->
             <div class="chat-container" id="chat-container">
                 <div class="chat-welcome" id="chat-welcome">
@@ -76,16 +79,12 @@
                 </div>
                 <!-- Messages appended here -->
             </div>
-            
+
             <!-- Input Area -->
             <div class="input-container">
                 <div class="input-box">
                     <button class="attach-btn"><i data-feather="plus"></i></button>
-                    <textarea 
-                        id="user-input" 
-                        placeholder="Type a message..."
-                        rows="1"
-                    ></textarea>
+                    <textarea id="user-input" placeholder="Type a message..." rows="1"></textarea>
                     <div class="input-actions">
                         <button class="mic-btn"><i data-feather="mic"></i></button>
                         <button id="send-btn" class="send-btn" disabled>
@@ -160,7 +159,9 @@
                     </div>
                 </div>
                 <button id="profile-save-btn" class="auth-submit-btn">Save Changes</button>
-                <button id="profile-logout-btn" class="auth-submit-btn" style="background-color: transparent; border: 1px solid rgba(255,255,255,0.1); margin-top: 15px;">Log Out</button>
+                <button id="profile-logout-btn" class="auth-submit-btn"
+                    style="background-color: transparent; border: 1px solid rgba(255,255,255,0.1); margin-top: 15px;">Log
+                    Out</button>
             </div>
         </div>
     </div>
@@ -176,8 +177,10 @@
                 Are you sure you want to permanently delete this chat? This action cannot be undone.
             </p>
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button onclick="closeDeleteModal()" style="background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-primary); padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Cancel</button>
-                <button id="confirm-delete-btn" style="background-color: var(--danger); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Delete</button>
+                <button onclick="closeDeleteModal()"
+                    style="background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-primary); padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Cancel</button>
+                <button id="confirm-delete-btn"
+                    style="background-color: var(--danger); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Delete</button>
             </div>
         </div>
     </div>
@@ -185,4 +188,5 @@
     <script>feather.replace();</script>
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
+
 </html>

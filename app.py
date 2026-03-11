@@ -13,6 +13,8 @@ from dotenv import load_dotenv
 from authlib.integrations.flask_client import OAuth
 import binascii
 
+from emotion_model import detect_emotion_local
+
 load_dotenv()
 
 app = Flask(__name__)
@@ -225,32 +227,35 @@ def call_openrouter_api(prompt):
         raise RuntimeError(f"API returned status {response.status_code}")
 
 def detect_emotion(text):
-    if not OPENROUTER_API_KEY:
-        return "neutral"
+    local_emotion = detect_emotion_local(text)
+    
+    # Map the GoEmotions label to simpler categories used by the prompt logic
+    emotion_mapping = {
+        # happy
+        "joy": "happy", "amusement": "happy", "admiration": "happy", "love": "happy", 
+        "approval": "happy", "caring": "happy", "excitement": "happy", "gratitude": "happy", "optimism": "happy", "relief": "happy", "pride": "happy",
         
-    prompt = f"""
-    Analyze the following text and determine the primary emotion of the user.
-    You must respond with ONLY ONE of the following exact words depending on the emotion:
-    - happy
-    - sad
-    - angry
-    - confused
-    - curious
-    - neutral
+        # sad
+        "sadness": "sad", "disappointment": "sad", "grief": "sad", "remorse": "sad", "embarrassment": "sad",
+        
+        # angry
+        "anger": "angry", "annoyance": "angry", "disapproval": "angry", "disgust": "angry",
+        
+        # confused
+        "confusion": "confused",
+        
+        # curious
+        "curiosity": "curious", "realization": "curious", "surprise": "curious",
+        
+        # neutral
+        "neutral": "neutral",
+        
+        # others, could fallback to neutral
+        "fear": "sad", "nervousness": "sad"
+    }
 
-    Text: "{text}"
-    Emotion:
-    """
-    try:
-        response_text = call_openrouter_api(prompt)
-        emotion = response_text.strip().lower()
-        emotion = re.sub(r'[^\w\s]', '', emotion)
-        
-        valid_emotions = ["happy", "sad", "angry", "confused", "curious", "neutral"]
-        return emotion if emotion in valid_emotions else "neutral"
-    except Exception as e:
-        print(f"Error in emotion detection: {e}")
-        return "neutral"
+    mapped_emotion = emotion_mapping.get(local_emotion, "neutral")
+    return mapped_emotion
 
 def generate_response(text, emotion, chat_history_context=""):
     if not OPENROUTER_API_KEY:

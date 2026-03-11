@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    
+
     // --- AUTH MODAL ELEMENTS ---
     const authModal = document.getElementById('auth-modal');
     const authModalTitle = document.getElementById('auth-modal-title');
@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const authSubmitBtn = document.getElementById('auth-submit-btn');
     const authToggleLink = document.getElementById('auth-toggle-link');
     const authToggleText = document.getElementById('auth-toggle-text');
-    
+
     // --- PROFILE MODAL ELEMENTS ---
     const profileModal = document.getElementById('profile-modal');
     const profileErrorMsg = document.getElementById('profile-error-msg');
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const chatIdFromUrl = urlParams.get('chat');
 
         showApp(!!chatIdFromUrl);
-        
+
         if (token) {
             loadHistory().then(() => {
                 if (chatIdFromUrl) {
@@ -58,39 +58,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function showApp(skipWelcome = false) {
         appContainer.classList.remove('hidden');
-        
+
         const topSigninBtn = document.getElementById('top-signin-btn');
         const authItems = document.querySelectorAll('.auth-item');
         const sidebar = document.querySelector('.sidebar');
-        
+
         if (currentUsername) {
             userMenu.style.cursor = 'pointer';
             userMenu.onclick = () => window.openProfileModal();
-            
+
             profileName.textContent = currentUsername.toUpperCase();
             avatarInitial.textContent = currentUsername.charAt(0).toUpperCase();
-            
+
             const profileAction = document.getElementById('profile-action-text');
             profileAction.textContent = ''; // Hide "Profile" text
             profileAction.onclick = null;
-            
-            if(topSigninBtn) topSigninBtn.classList.add('hidden');
+
+            if (topSigninBtn) topSigninBtn.classList.add('hidden');
             authItems.forEach(item => item.classList.remove('hidden'));
-            if(sidebar) sidebar.style.display = 'flex';
+            if (sidebar) sidebar.style.display = 'flex';
         } else {
             userMenu.style.cursor = 'default';
             userMenu.onclick = null;
-            
+
             profileName.textContent = 'Guest';
             avatarInitial.textContent = 'G';
             const profileAction = document.getElementById('profile-action-text');
             profileAction.textContent = 'Sign up or Log in';
             profileAction.style.cursor = 'pointer';
             profileAction.onclick = () => window.openAuthModal();
-            
-            if(topSigninBtn) topSigninBtn.classList.remove('hidden');
+
+            if (topSigninBtn) topSigninBtn.classList.remove('hidden');
             authItems.forEach(item => item.classList.add('hidden'));
-            if(sidebar) sidebar.style.display = 'none';
+            if (sidebar) sidebar.style.display = 'none';
         }
         resetChatUI(false, skipWelcome);
     }
@@ -98,23 +98,23 @@ document.addEventListener('DOMContentLoaded', () => {
     function resetChatUI(clearUrl = false, skipWelcome = false) {
         currentChatId = null;
         chatContainer.innerHTML = '';
-        
+
         if (!skipWelcome) {
             chatContainer.appendChild(chatWelcome);
             chatWelcome.style.display = 'flex';
-            if(document.getElementById('prompt-suggestions')) {
+            if (document.getElementById('prompt-suggestions')) {
                 document.getElementById('prompt-suggestions').style.display = 'flex';
             }
         } else {
             // Show loader if we are skipping welcome (means we are about to load a chat)
             chatWelcome.style.display = 'none';
-            if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
+            if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
             chatContainer.innerHTML = '<div class="chat-loader"><i data-feather="loader" class="spin"></i></div>';
             feather.replace();
         }
-        
+
         document.querySelectorAll('.history-btn').forEach(btn => btn.classList.remove('active'));
-        
+
         if (clearUrl) {
             // Remove chat from URL without reloading
             const url = new URL(window.location);
@@ -135,18 +135,18 @@ document.addEventListener('DOMContentLoaded', () => {
         currentChatId = null;
         localStorage.removeItem('token');
         localStorage.removeItem('username');
-        
+
         // Refresh the page without auth params to drop the user back into standard Guest mode
         window.location.href = window.location.pathname;
     }
 
     // --- PROFILE EVENTS ---
-    window.openProfileModal = async function() {
-        if(!token) return;
-        if(profileModal) profileModal.classList.remove('hidden');
+    window.openProfileModal = async function () {
+        if (!token) return;
+        if (profileModal) profileModal.classList.remove('hidden');
         profileErrorMsg.classList.add('hidden');
         profileSuccessMsg.classList.add('hidden');
-        
+
         try {
             const res = await fetch('/api/user/profile', {
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -159,8 +159,8 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { console.error("Could not fetch profile", e); }
     }
 
-    window.closeProfileModal = function() {
-        if(profileModal) profileModal.classList.add('hidden');
+    window.closeProfileModal = function () {
+        if (profileModal) profileModal.classList.add('hidden');
     }
 
     if (profileLogoutBtn) {
@@ -173,25 +173,25 @@ document.addEventListener('DOMContentLoaded', () => {
     if (profileSaveBtn) {
         profileSaveBtn.addEventListener('click', async () => {
             const fullName = profileFullNameInput.value.trim();
-            
+
             profileErrorMsg.classList.add('hidden');
             profileSuccessMsg.classList.add('hidden');
 
             try {
                 const res = await fetch('/api/user/profile', {
                     method: 'PUT',
-                    headers: { 
+                    headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
                     body: JSON.stringify({ full_name: fullName })
                 });
-                
+
                 const data = await res.json();
                 if (res.ok) {
                     profileSuccessMsg.textContent = "Profile saved successfully!";
                     profileSuccessMsg.classList.remove('hidden');
-                    
+
                     // Update Sidebar Nav
                     currentUsername = data.full_name || profileEmailInput.value;
                     localStorage.setItem('username', currentUsername);
@@ -208,15 +208,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    window.openAuthModal = function() {
-        if(authModal) authModal.classList.remove('hidden');
+    window.openAuthModal = function () {
+        if (authModal) authModal.classList.remove('hidden');
     }
-    window.closeAuthModal = function() {
-        if(authModal) authModal.classList.add('hidden');
+    window.closeAuthModal = function () {
+        if (authModal) authModal.classList.add('hidden');
         authErrorMsg.classList.add('hidden');
         authEmailInput.value = '';
         authPasswordInput.value = '';
-        if(authFullNameInput) authFullNameInput.value = '';
+        if (authFullNameInput) authFullNameInput.value = '';
     }
 
     if (authToggleLink) {
@@ -228,11 +228,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (isLoginMode) {
                     authModalTitle.textContent = "Sign in to Gemini";
                     authToggleText.innerHTML = "Don't have an account? <a href='#' id='auth-toggle-link'>Sign up</a>";
-                    if(authNameFields) authNameFields.classList.add('hidden');
+                    if (authNameFields) authNameFields.classList.add('hidden');
                 } else {
                     authModalTitle.textContent = "Create an account";
                     authToggleText.innerHTML = "Already have an account? <a href='#' id='auth-toggle-link'>Sign in</a>";
-                    if(authNameFields) authNameFields.classList.remove('hidden');
+                    if (authNameFields) authNameFields.classList.remove('hidden');
                 }
                 authErrorMsg.classList.add('hidden');
             }
@@ -244,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const email = authEmailInput.value.trim();
             const password = authPasswordInput.value.trim();
             const fullName = authFullNameInput ? authFullNameInput.value.trim() : '';
-            
+
             if (!email || !password || (!isLoginMode && !fullName)) {
                 authErrorMsg.textContent = "Please fill in all fields.";
                 authErrorMsg.classList.remove('hidden');
@@ -263,9 +263,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                
+
                 const data = await res.json();
-                
+
                 if (res.ok) {
                     token = data.token;
                     currentUsername = data.full_name || data.username;
@@ -311,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (chat._id === currentChatId) btn.classList.add('active');
             btn.textContent = chat.title;
             btn.addEventListener('click', () => loadChatMessages(chat._id));
-            
+
             const deleteBtn = document.createElement('button');
             deleteBtn.className = 'delete-chat-btn';
             deleteBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>';
@@ -330,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let chatToDeleteId = null;
     let chatToDeleteTitle = "";
 
-    window.closeDeleteModal = function() {
+    window.closeDeleteModal = function () {
         document.getElementById('delete-modal').classList.add('hidden');
         chatToDeleteId = null;
         chatToDeleteTitle = "";
@@ -338,17 +338,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function deleteChatAction(chatId, chatTitle) {
         if (!token) return;
-        
+
         chatToDeleteId = chatId;
         chatToDeleteTitle = chatTitle;
-        
+
         const deleteModal = document.getElementById('delete-modal');
         deleteModal.classList.remove('hidden');
     }
 
     document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
         if (!chatToDeleteId || !token) return;
-        
+
         const deleteBtn = document.getElementById('confirm-delete-btn');
         deleteBtn.textContent = 'Deleting...';
         deleteBtn.disabled = true;
@@ -358,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+
             if (res.ok) {
                 if (currentChatId === chatToDeleteId) {
                     resetChatUI();
@@ -381,10 +381,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadChatMessages(chatId) {
         if (!token) return;
-        
+
         // Hide welcome screen immediately and show loader
         chatWelcome.style.display = 'none';
-        if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
+        if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
         chatContainer.innerHTML = '<div class="chat-loader"><i data-feather="loader" class="spin"></i></div>';
         feather.replace();
 
@@ -395,7 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok) {
                 const messages = await res.json();
                 currentChatId = chatId;
-                loadHistory(); 
+                loadHistory();
 
                 // Update URL to reflect current chat
                 const url = new URL(window.location);
@@ -406,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (messages.length === 0) {
                     chatContainer.appendChild(chatWelcome);
                     chatWelcome.style.display = 'flex';
-                    if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'flex';
+                    if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'flex';
                 } else {
                     messages.forEach(msg => {
                         appendMessageToUI(msg.content, msg.role, msg.emotion);
@@ -418,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     /* --- STREAMING LOGIC --- */
-    userInput.addEventListener('input', function() {
+    userInput.addEventListener('input', function () {
         this.style.height = 'auto';
         this.style.height = (this.scrollHeight) + 'px';
         if (this.value.trim()) {
@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (res.ok) {
                     const data = await res.json();
                     currentChatId = data.chat_id;
-                    loadHistory(); 
+                    loadHistory();
 
                     // Update URL to reflect new chat
                     const url = new URL(window.location);
@@ -464,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
         userInput.style.height = 'auto';
         sendBtn.setAttribute('disabled', 'true');
         chatWelcome.style.display = 'none';
-        if(document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
+        if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
 
         // Append User Msg
         appendMessageToUI(text, 'user');
@@ -499,12 +499,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 buffer += decoder.decode(value, { stream: true });
                 const parts = buffer.split("\n\n");
                 // keep the last part back in buffer, it might be incomplete
-                buffer = parts.pop(); 
+                buffer = parts.pop();
 
                 for (let part of parts) {
                     part = part.trim();
                     if (!part.startsWith("data: ")) continue;
-                    
+
                     const jsonStr = part.substring(6);
                     try {
                         const data = JSON.parse(jsonStr);
@@ -524,12 +524,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (data.done) {
                             if (token) loadHistory(); // reload titles
                         }
-                    } catch(e) {
+                    } catch (e) {
                         // ignore malformed SSE chunks or [DONE] payloads that aren't JSON
                     }
                 }
             }
-        } catch(e) {
+        } catch (e) {
             botMsgContent.innerHTML = "Network error while streaming response.";
         }
     });
@@ -553,14 +553,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function appendMessageToUI(text, role, emotion = null) {
         const row = document.createElement('div');
         row.className = `message-row ${role}`;
-        
+
         let emotionBadge = '';
         if (role === 'bot' && emotion && emotion !== 'neutral') {
             emotionBadge = `<div class="msg-emotion">Detected tone: <span>${emotion}</span></div>`;
         }
 
         // Only parse Markdown for bot, keep user text raw
-        let contentHtml = role === 'bot' 
+        let contentHtml = role === 'bot'
             ? DOMPurify.sanitize(marked.parse(text, { breaks: true, gfm: true }))
             : escapeHTML(text).replace(/\n/g, '<br>');
 
