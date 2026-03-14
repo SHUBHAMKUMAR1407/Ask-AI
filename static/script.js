@@ -61,7 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const topSigninBtn = document.getElementById('top-signin-btn');
         const authItems = document.querySelectorAll('.auth-item');
-        const sidebar = document.querySelector('.sidebar');
+        const sidebar = document.querySelector('.history-sidebar');
+        const sidebarProfileBtn = document.getElementById('sidebar-profile-btn');
+        const sidebarAuthBtn = document.getElementById('sidebar-auth-btn');
 
         if (currentUsername) {
             userMenu.style.cursor = 'pointer';
@@ -73,6 +75,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const profileAction = document.getElementById('profile-action-text');
             profileAction.textContent = ''; // Hide "Profile" text
             profileAction.onclick = null;
+
+            if (sidebarProfileBtn) {
+                sidebarProfileBtn.style.display = 'flex';
+                sidebarProfileBtn.onclick = () => window.openProfileModal();
+            }
+            if (sidebarAuthBtn) {
+                sidebarAuthBtn.style.display = 'flex';
+                sidebarAuthBtn.onclick = () => performLogout();
+                sidebarAuthBtn.innerHTML = '<i data-feather="log-out"></i>';
+            }
 
             if (topSigninBtn) topSigninBtn.classList.add('hidden');
             authItems.forEach(item => item.classList.remove('hidden'));
@@ -88,11 +100,21 @@ document.addEventListener('DOMContentLoaded', () => {
             profileAction.style.cursor = 'pointer';
             profileAction.onclick = () => window.openAuthModal();
 
+            if (sidebarProfileBtn) {
+                sidebarProfileBtn.style.display = 'none';
+            }
+            if (sidebarAuthBtn) {
+                sidebarAuthBtn.style.display = 'none';
+            }
+
             if (topSigninBtn) topSigninBtn.classList.remove('hidden');
             authItems.forEach(item => item.classList.add('hidden'));
             if (sidebar) sidebar.style.display = 'none';
         }
         resetChatUI(false, skipWelcome);
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
     }
 
     function resetChatUI(clearUrl = false, skipWelcome = false) {
@@ -583,6 +605,27 @@ document.addEventListener('DOMContentLoaded', () => {
         p.appendChild(document.createTextNode(str));
         return p.innerHTML;
     }
+
+    // Mobile Sidebar Toggle
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', () => {
+            const historySidebar = document.querySelector('.history-sidebar');
+            if (historySidebar) {
+                historySidebar.classList.toggle('mobile-open');
+            }
+        });
+    }
+
+    // Close sidebar if clicking outside on mobile
+    document.addEventListener('click', (e) => {
+        const historySidebar = document.querySelector('.history-sidebar');
+        if (historySidebar && historySidebar.classList.contains('mobile-open')) {
+            if (!historySidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+                historySidebar.classList.remove('mobile-open');
+            }
+        }
+    });
 
     init();
 });

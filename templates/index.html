@@ -22,48 +22,58 @@
     <!-- Main App Layout -->
     <div id="app-container" class="app-container hidden">
 
-        <!-- Sidebar -->
-        <nav class="sidebar">
-            <div class="sidebar-header">
-                <div class="logo-btn">
-                    <i data-feather="box"></i> <!-- Placeholder for Ask AI Logo -->
-                </div>
-                <button class="collapse-btn"><i data-feather="sidebar"></i></button>
+        <!-- Icon Sidebar -->
+        <nav class="icon-sidebar">
+            <div class="top-icons">
+                <button class="logo-btn" id="new-chat-btn">
+                    <i data-feather="aperture"></i>
+                </button>
+                <button class="icon-nav-btn active"><i data-feather="users"></i></button>
+                <button class="icon-nav-btn"><i data-feather="message-square"></i></button>
+                <button class="icon-nav-btn"><i data-feather="file-text"></i></button>
+                <button class="icon-nav-btn" id="sidebar-profile-btn"><i data-feather="user"></i></button>
             </div>
 
-            <div class="sidebar-menu">
-                <button id="new-chat-btn" class="menu-item active">
-                    <i data-feather="edit"></i> New chat
+            <div class="bottom-icons">
+                <button class="icon-nav-btn" style="position: relative;">
+                    <i data-feather="help-circle"></i>
+                    <div class="notification-dot"></div>
                 </button>
-                <button class="menu-item">
-                    <i data-feather="search"></i> Search chats
+                <button class="icon-nav-btn" id="sidebar-auth-btn">
+                    <i data-feather="log-in"></i>
                 </button>
-                <button class="menu-item">
-                    <i data-feather="image"></i> Images
-                </button>
-                <button class="menu-item">
-                    <i data-feather="folder"></i> Projects
-                </button>
+            </div>
+        </nav>
+
+        <!-- History Sidebar -->
+        <aside class="history-sidebar">
+            <div class="history-header">
+                <h2>Ask AI</h2>
+                <button class="collapse-btn"><i data-feather="align-right"></i></button>
             </div>
 
             <div class="history-list" id="history-list">
-                <div class="history-label">Your chats</div>
+                <div class="history-label">Chat History</div>
                 <!-- Chat history items appended here -->
             </div>
 
-            <div class="user-menu" id="user-menu">
+            <!-- Hidden UI elements to keep JS from breaking -->
+            <div class="user-menu hidden" id="user-menu">
                 <div class="user-avatar" id="avatar-initial">G</div>
                 <div class="user-info">
                     <span class="user-name" id="profile-name">Guest</span>
-                    <span class="user-tier" id="profile-action-text" onclick="openAuthModal()"
-                        style="cursor:pointer; color:var(--accent); text-decoration:underline;">Sign up or Log in</span>
+                    <span class="user-tier" id="profile-action-text"></span>
                 </div>
             </div>
-        </nav>
+        </aside>
 
         <!-- Main Chat Area -->
         <main class="main-content">
             <header class="top-header">
+                <button class="hamburger-btn" id="mobile-menu-btn"
+                    style="background:transparent; border:none; color:var(--text-primary); cursor:pointer; margin-right:15px; display:none;">
+                    <i data-feather="menu"></i>
+                </button>
                 <button class="model-select">Ask AI <i data-feather="chevron-down"></i></button>
                 <div class="header-actions" id="header-actions">
                     <button id="top-signin-btn" class="sign-in-btn hidden" onclick="openAuthModal()">Sign in</button>
@@ -88,7 +98,7 @@
                     <div class="input-actions">
                         <button class="mic-btn"><i data-feather="mic"></i></button>
                         <button id="send-btn" class="send-btn" disabled>
-                            <div class="sound-wave-icon"><i data-feather="arrow-up"></i></div>
+                            <div class="sound-wave-icon">Send</div>
                         </button>
                     </div>
                 </div>
