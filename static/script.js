@@ -349,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pinnedLabel.className = 'history-label';
             pinnedLabel.textContent = '📌 Pinned';
             historyList.appendChild(pinnedLabel);
-            
+
             pinned.forEach(chat => historyList.appendChild(createHistoryItem(chat, true)));
         }
 
@@ -357,7 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
         unpinnedLabel.className = 'history-label';
         unpinnedLabel.textContent = 'Your chats';
         historyList.appendChild(unpinnedLabel);
-        
+
         unpinned.forEach(chat => historyList.appendChild(createHistoryItem(chat, false)));
     }
 
@@ -1049,6 +1049,45 @@ document.addEventListener('DOMContentLoaded', () => {
             URL.revokeObjectURL(url);
 
             showToast('Chat exported successfully!', 'success');
+        });
+    }
+
+    // --- HEADER BUTTONS FUNCTIONALITY ---
+    
+    // 1. Share Chat Button (user-plus icon)
+    const headerShareBtn = document.getElementById('header-share-btn');
+    if (headerShareBtn) {
+        headerShareBtn.addEventListener('click', async () => {
+            if (!currentChatId) {
+                showToast('Start a conversation first!', 'warning');
+                return;
+            }
+            const shareUrl = `${window.location.origin}${window.location.pathname}?chat=${currentChatId}`;
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                showToast('Chat link copied to clipboard!', 'success');
+            } catch {
+                const input = document.createElement('input');
+                input.value = shareUrl;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                showToast('Chat link copied!', 'success');
+            }
+        });
+    }
+
+    // 2. Refresh Chat Button (refresh-cw icon)
+    const headerRefreshBtn = document.getElementById('header-refresh-btn');
+    if (headerRefreshBtn) {
+        headerRefreshBtn.addEventListener('click', () => {
+            if (currentChatId) {
+                loadChatMessages(currentChatId);
+                showToast('Chat refreshed', 'info');
+            } else {
+                showToast('Nothing to refresh', 'warning');
+            }
         });
     }
 

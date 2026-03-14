@@ -54,10 +54,6 @@
             </div>
 
             <div class="bottom-icons">
-                <button class="icon-nav-btn" style="position: relative;">
-                    <i data-feather="help-circle"></i>
-                    <div class="notification-dot"></div>
-                </button>
                 <button class="icon-nav-btn" id="sidebar-auth-btn">
                     <i data-feather="log-in"></i>
                 </button>
@@ -102,11 +98,11 @@
                     style="background:transparent; border:none; color:var(--text-primary); cursor:pointer; margin-right:15px; display:none;">
                     <i data-feather="menu"></i>
                 </button>
-                <button class="model-select">Ask AI <i data-feather="chevron-down"></i></button>
+                <button class="model-select">Ask AI</button>
                 <div class="header-actions" id="header-actions">
                     <button id="top-signin-btn" class="sign-in-btn hidden" onclick="openAuthModal()">Sign in</button>
-                    <button class="icon-btn auth-item hidden"><i data-feather="user-plus"></i></button>
-                    <button class="icon-btn auth-item hidden"><i data-feather="refresh-cw"></i></button>
+                    <button class="icon-btn auth-item hidden" id="header-share-btn" title="Share Chat"><i data-feather="user-plus"></i></button>
+                    <button class="icon-btn auth-item hidden" id="header-refresh-btn" title="Refresh Chat"><i data-feather="refresh-cw"></i></button>
                 </div>
             </header>
 
