@@ -7,7 +7,7 @@
     --text-muted: #334155;
     --border-color: rgba(255, 255, 255, 0.3);
     --accent: #1B2944;
-    --danger: #ef4444;
+    --danger: #e82222;
 }
 
 * {
@@ -245,7 +245,7 @@ body {
     right: 12px;
     width: 6px;
     height: 6px;
-    background-color: #ef4444;
+    background-color: #b02d2d;
     border-radius: 50%;
 }
 
@@ -260,6 +260,7 @@ body {
     flex-direction: column;
     padding: 20px;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
 }
 
 .history-header {
@@ -286,6 +287,92 @@ body {
 
 .collapse-btn:hover {
     opacity: 1;
+}
+
+/* --- SEARCH BAR --- */
+.search-bar-container {
+    padding: 0 0 12px;
+    animation: slideDown 0.25s ease;
+}
+
+.search-bar-container.hidden {
+    display: none;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    padding: 8px 12px;
+    gap: 8px;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.search-bar:focus-within {
+    border-color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.search-bar-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.search-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.search-bar input::placeholder {
+    color: var(--text-muted);
+}
+
+.search-clear-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.search-clear-btn:hover {
+    color: var(--text-primary);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.search-clear-btn i,
+.search-clear-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.history-item-container.search-hidden {
+    display: none;
 }
 
 .history-list {
@@ -347,27 +434,113 @@ body {
     color: #ffffff;
 }
 
-.delete-chat-btn {
+.chat-more-btn {
     background: transparent;
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 8px;
-    border-radius: 4px;
-    display: flex;
+    padding: 4px 6px;
+    border-radius: 6px;
+    display: none;
     align-items: center;
     justify-content: center;
     transition: color 0.2s, background-color 0.2s;
+    font-size: 18px;
+    letter-spacing: 2px;
+    line-height: 1;
+    flex-shrink: 0;
+    font-weight: 900;
+    -webkit-text-stroke: 0.5px currentColor;
 }
 
-.delete-chat-btn svg {
-    width: 14px;
-    height: 14px;
+.history-item-container:hover .chat-more-btn {
+    display: flex;
 }
 
-.delete-chat-btn:hover {
-    color: var(--danger);
-    background-color: rgba(239, 68, 68, 0.1);
+.chat-more-btn.active {
+    display: flex;
+}
+
+.chat-more-btn:hover {
+    color: var(--text-primary);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* --- CONTEXT MENU --- */
+.chat-context-menu {
+    position: fixed;
+    z-index: 10000;
+    background-color: rgba(20, 30, 48, 0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 6px;
+    min-width: 180px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    animation: ctxMenuIn 0.15s ease;
+}
+
+.chat-context-menu.hidden {
+    display: none;
+}
+
+@keyframes ctxMenuIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.ctx-menu-item {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 8px;
+    transition: background-color 0.15s;
+}
+
+.ctx-menu-item i,
+.ctx-menu-item svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ctx-menu-item:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.ctx-menu-danger {
+    color: #f87171;
+}
+
+.ctx-menu-danger:hover {
+    background-color: rgba(239, 68, 68, 0.12);
+}
+
+.ctx-menu-divider {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.08);
+    margin: 4px 8px;
+}
+
+/* Pinned chat indicator */
+.history-btn.pinned::before {
+    content: '📌';
+    font-size: 10px;
+    margin-right: 4px;
 }
 
 .user-menu {
@@ -1012,6 +1185,44 @@ body {
 
 .auth-footer a:hover {
     text-decoration: underline;
+}
+
+/* --- TOAST NOTIFICATIONS --- */
+.toast-notification {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #ffffff;
+    background-color: var(--accent);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    z-index: 99999;
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.toast-notification.toast-show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.toast-info {
+    background-color: rgba(27, 41, 68, 0.95);
+}
+
+.toast-success {
+    background-color: rgba(16, 120, 80, 0.95);
+}
+
+.toast-warning {
+    background-color: rgba(180, 120, 20, 0.95);
 }
 
 /* --- RESPONSIVENESS AND MEDIA QUERIES --- */

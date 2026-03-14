@@ -183,6 +183,26 @@ def delete_chat(current_user, chat_id):
     
     return jsonify({"message": "Chat deleted successfully"}), 200
 
+@app.route("/api/chats/<chat_id>", methods=["PUT"])
+@token_required
+def update_chat(current_user, chat_id):
+    chat = chats_collection.find_one({"_id": ObjectId(chat_id), "user_id": current_user['_id']})
+    if not chat:
+        return jsonify({"message": "Chat not found"}), 404
+    
+    data = request.json
+    title = data.get("title", "").strip()
+    
+    if not title:
+        return jsonify({"message": "Title is required"}), 400
+    
+    chats_collection.update_one(
+        {"_id": ObjectId(chat_id)},
+        {"$set": {"title": title, "updated_at": datetime.datetime.utcnow()}}
+    )
+    
+    return jsonify({"message": "Chat renamed successfully", "title": title}), 200
+
 @app.route("/api/chats/<chat_id>/messages", methods=["GET"])
 @token_required
 def get_messages(current_user, chat_id):

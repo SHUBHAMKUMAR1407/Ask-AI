@@ -322,33 +322,257 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { console.error("History fetch error", e); }
     }
 
-    function renderSidebarHistory(chats) {
-        historyList.innerHTML = '<div class="history-label">Your chats</div>';
-        chats.forEach(chat => {
-            const container = document.createElement('div');
-            container.className = 'history-item-container';
-
-            const btn = document.createElement('button');
-            btn.className = 'history-btn';
-            if (chat._id === currentChatId) btn.classList.add('active');
-            btn.textContent = chat.title;
-            btn.addEventListener('click', () => loadChatMessages(chat._id));
-
-            const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'delete-chat-btn';
-            deleteBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>';
-            deleteBtn.title = "Delete Chat";
-            deleteBtn.addEventListener('click', (e) => {
-                e.stopPropagation(); // Prevent loading the chat when deleting
-                deleteChatAction(chat._id, chat.title);
-            });
-
-            container.appendChild(btn);
-            container.appendChild(deleteBtn);
-            historyList.appendChild(container);
-        });
+    // --- PINNED CHATS (localStorage) ---
+    function getPinnedChats() {
+        try {
+            return JSON.parse(localStorage.getItem('pinnedChats') || '[]');
+        } catch { return []; }
     }
 
+    function setPinnedChats(pinned) {
+        localStorage.setItem('pinnedChats', JSON.stringify(pinned));
+    }
+
+    function renderSidebarHistory(chats) {
+        const pinnedIds = getPinnedChats();
+
+        // Separate pinned and unpinned
+        const pinned = chats.filter(c => pinnedIds.includes(c._id));
+        const unpinned = chats.filter(c => !pinnedIds.includes(c._id));
+
+        historyList.innerHTML = '';
+
+        if (pinned.length > 0) {
+            const pinnedLabel = document.createElement('div');
+            pinnedLabel.className = 'history-label';
+            pinnedLabel.textContent = '📌 Pinned';
+            historyList.appendChild(pinnedLabel);
+            
+            pinned.forEach(chat => historyList.appendChild(createHistoryItem(chat, true)));
+        }
+
+        const unpinnedLabel = document.createElement('div');
+        unpinnedLabel.className = 'history-label';
+        unpinnedLabel.textContent = 'Your chats';
+        historyList.appendChild(unpinnedLabel);
+        
+        unpinned.forEach(chat => historyList.appendChild(createHistoryItem(chat, false)));
+    }
+
+    function createHistoryItem(chat, isPinned) {
+        const container = document.createElement('div');
+        container.className = 'history-item-container';
+
+        const btn = document.createElement('button');
+        btn.className = 'history-btn';
+        if (isPinned) btn.classList.add('pinned');
+        if (chat._id === currentChatId) btn.classList.add('active');
+        btn.textContent = chat.title;
+        btn.addEventListener('click', () => loadChatMessages(chat._id));
+
+        const moreBtn = document.createElement('button');
+        moreBtn.className = 'chat-more-btn';
+        moreBtn.innerHTML = '⋯';
+        moreBtn.title = 'More options';
+        moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openContextMenu(e, chat._id, chat.title, moreBtn);
+        });
+
+        container.appendChild(btn);
+        container.appendChild(moreBtn);
+        return container;
+    }
+
+    // --- CONTEXT MENU SYSTEM ---
+    const contextMenu = document.getElementById('chat-context-menu');
+    let ctxChatId = null;
+    let ctxChatTitle = '';
+    let activeMoreBtn = null;
+
+    function openContextMenu(e, chatId, chatTitle, btnEl) {
+        ctxChatId = chatId;
+        ctxChatTitle = chatTitle;
+
+        // Deactivate previous
+        if (activeMoreBtn) activeMoreBtn.classList.remove('active');
+        activeMoreBtn = btnEl;
+        btnEl.classList.add('active');
+
+        // Update pin label
+        const pinnedIds = getPinnedChats();
+        const pinItem = contextMenu.querySelector('[data-action="pin"] span');
+        if (pinItem) {
+            pinItem.textContent = pinnedIds.includes(chatId) ? 'Unpin chat' : 'Pin chat';
+        }
+
+        // Position
+        contextMenu.classList.remove('hidden');
+        feather.replace();
+
+        const rect = btnEl.getBoundingClientRect();
+        let top = rect.bottom + 4;
+        let left = rect.left;
+
+        // Make sure it doesn't go off screen
+        const menuRect = contextMenu.getBoundingClientRect();
+        if (top + menuRect.height > window.innerHeight - 10) {
+            top = rect.top - menuRect.height - 4;
+        }
+        if (left + menuRect.width > window.innerWidth - 10) {
+            left = window.innerWidth - menuRect.width - 10;
+        }
+
+        contextMenu.style.top = top + 'px';
+        contextMenu.style.left = left + 'px';
+    }
+
+    function closeContextMenu() {
+        contextMenu.classList.add('hidden');
+        ctxChatId = null;
+        ctxChatTitle = '';
+        if (activeMoreBtn) {
+            activeMoreBtn.classList.remove('active');
+            activeMoreBtn = null;
+        }
+    }
+
+    // Close on outside click
+    document.addEventListener('click', (e) => {
+        if (!contextMenu.contains(e.target) && (!activeMoreBtn || !activeMoreBtn.contains(e.target))) {
+            closeContextMenu();
+        }
+    });
+
+    // Handle context menu actions
+    contextMenu.addEventListener('click', async (e) => {
+        const item = e.target.closest('.ctx-menu-item');
+        if (!item) return;
+
+        const action = item.dataset.action;
+        const chatId = ctxChatId;
+        const chatTitle = ctxChatTitle;
+        closeContextMenu();
+
+        switch (action) {
+            case 'share':
+                // Copy shareable link
+                const shareUrl = `${window.location.origin}${window.location.pathname}?chat=${chatId}`;
+                try {
+                    await navigator.clipboard.writeText(shareUrl);
+                    showToast('Chat link copied to clipboard!', 'success');
+                } catch {
+                    // Fallback
+                    const input = document.createElement('input');
+                    input.value = shareUrl;
+                    document.body.appendChild(input);
+                    input.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(input);
+                    showToast('Chat link copied!', 'success');
+                }
+                break;
+
+            case 'rename':
+                openRenameModal(chatId, chatTitle);
+                break;
+
+            case 'pin':
+                togglePinChat(chatId);
+                break;
+
+            case 'archive':
+                showToast('Archive feature coming soon!', 'info');
+                break;
+
+            case 'delete':
+                deleteChatAction(chatId, chatTitle);
+                break;
+        }
+    });
+
+    // --- RENAME MODAL ---
+    let chatToRenameId = null;
+
+    function openRenameModal(chatId, currentTitle) {
+        chatToRenameId = chatId;
+        const renameModal = document.getElementById('rename-modal');
+        const renameInput = document.getElementById('rename-input');
+        renameInput.value = currentTitle;
+        renameModal.classList.remove('hidden');
+        feather.replace();
+        setTimeout(() => {
+            renameInput.focus();
+            renameInput.select();
+        }, 100);
+    }
+
+    window.closeRenameModal = function () {
+        document.getElementById('rename-modal').classList.add('hidden');
+        chatToRenameId = null;
+    };
+
+    document.getElementById('confirm-rename-btn').addEventListener('click', async () => {
+        if (!chatToRenameId || !token) return;
+
+        const renameInput = document.getElementById('rename-input');
+        const newTitle = renameInput.value.trim();
+        if (!newTitle) {
+            showToast('Please enter a chat name', 'warning');
+            return;
+        }
+
+        const btn = document.getElementById('confirm-rename-btn');
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`/api/chats/${chatToRenameId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ title: newTitle })
+            });
+
+            if (res.ok) {
+                showToast('Chat renamed!', 'success');
+                loadHistory();
+                window.closeRenameModal();
+            } else {
+                showToast('Failed to rename chat', 'warning');
+            }
+        } catch (e) {
+            showToast('Error renaming chat', 'warning');
+        } finally {
+            btn.textContent = 'Save';
+            btn.disabled = false;
+        }
+    });
+
+    // Enter key to submit rename
+    document.getElementById('rename-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            document.getElementById('confirm-rename-btn').click();
+        }
+    });
+
+    // --- PIN CHAT ---
+    function togglePinChat(chatId) {
+        let pinnedIds = getPinnedChats();
+        if (pinnedIds.includes(chatId)) {
+            pinnedIds = pinnedIds.filter(id => id !== chatId);
+            showToast('Chat unpinned', 'info');
+        } else {
+            pinnedIds.unshift(chatId);
+            showToast('Chat pinned!', 'success');
+        }
+        setPinnedChats(pinnedIds);
+        loadHistory();
+    }
+
+    // --- DELETE CHAT ---
     let chatToDeleteId = null;
     let chatToDeleteTitle = "";
 
@@ -382,17 +606,23 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (res.ok) {
+                // Remove from pinned if was pinned
+                let pinnedIds = getPinnedChats();
+                pinnedIds = pinnedIds.filter(id => id !== chatToDeleteId);
+                setPinnedChats(pinnedIds);
+
                 if (currentChatId === chatToDeleteId) {
                     resetChatUI();
                 }
                 loadHistory();
                 window.closeDeleteModal();
+                showToast('Chat deleted', 'info');
             } else {
-                alert("Failed to delete the chat. Please try again.");
+                showToast('Failed to delete chat', 'warning');
             }
         } catch (e) {
             console.error("Delete chat error", e);
-            alert("An error occurred while deleting the chat.");
+            showToast('Error deleting chat', 'warning');
         } finally {
             deleteBtn.textContent = 'Delete';
             deleteBtn.disabled = false;
@@ -639,6 +869,182 @@ document.addEventListener('DOMContentLoaded', () => {
         const p = document.createElement('p');
         p.appendChild(document.createTextNode(str));
         return p.innerHTML;
+    }
+
+    // --- TOAST NOTIFICATION SYSTEM ---
+    function showToast(message, type = 'info') {
+        // Remove any existing toast
+        const existingToast = document.querySelector('.toast-notification');
+        if (existingToast) existingToast.remove();
+
+        const toast = document.createElement('div');
+        toast.className = `toast-notification toast-${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+
+        // Trigger animation
+        requestAnimationFrame(() => {
+            toast.classList.add('toast-show');
+        });
+
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            toast.classList.remove('toast-show');
+            toast.addEventListener('transitionend', () => toast.remove());
+        }, 3000);
+    }
+
+    // --- SIDEBAR ICON BUTTONS FUNCTIONALITY ---
+
+    // 1. Toggle History Sidebar Button (users icon)
+    const toggleHistoryBtn = document.getElementById('toggle-history-btn');
+    if (toggleHistoryBtn) {
+        toggleHistoryBtn.addEventListener('click', () => {
+            const historySidebar = document.querySelector('.history-sidebar');
+            if (!historySidebar) return;
+
+            const isVisible = historySidebar.style.display !== 'none';
+            historySidebar.style.display = isVisible ? 'none' : 'flex';
+            toggleHistoryBtn.classList.toggle('active', !isVisible);
+
+            showToast(isVisible ? 'Chat history hidden' : 'Chat history shown', 'info');
+        });
+    }
+
+    // 2. New Chat Button (message-square icon)
+    const newChatSidebarBtn = document.getElementById('new-chat-sidebar-btn');
+    if (newChatSidebarBtn) {
+        newChatSidebarBtn.addEventListener('click', () => {
+            resetChatUI(true);
+            showToast('New chat started', 'info');
+        });
+    }
+
+    // 2.5. Search Chat Button (search icon)
+    const searchChatBtn = document.getElementById('search-chat-btn');
+    const searchBarContainer = document.getElementById('search-bar-container');
+    const searchInput = document.getElementById('search-input');
+    const searchClearBtn = document.getElementById('search-clear-btn');
+
+    if (searchChatBtn && searchBarContainer && searchInput) {
+        // Toggle search bar visibility
+        searchChatBtn.addEventListener('click', () => {
+            const isHidden = searchBarContainer.classList.contains('hidden');
+            searchBarContainer.classList.toggle('hidden');
+            searchChatBtn.classList.toggle('active', isHidden);
+
+            if (isHidden) {
+                // Make sure history sidebar is visible
+                const historySidebar = document.querySelector('.history-sidebar');
+                if (historySidebar && historySidebar.style.display === 'none') {
+                    historySidebar.style.display = 'flex';
+                    if (toggleHistoryBtn) toggleHistoryBtn.classList.add('active');
+                }
+                // Focus the input
+                setTimeout(() => searchInput.focus(), 100);
+                feather.replace();
+            } else {
+                // Clear search when hiding
+                searchInput.value = '';
+                clearSearchFilter();
+                if (searchClearBtn) searchClearBtn.classList.add('hidden');
+            }
+        });
+
+        // Real-time filtering
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.trim().toLowerCase();
+
+            // Show/hide clear button
+            if (searchClearBtn) {
+                searchClearBtn.classList.toggle('hidden', query.length === 0);
+            }
+
+            if (!query) {
+                clearSearchFilter();
+                return;
+            }
+
+            // Filter the history items
+            const historyItems = historyList.querySelectorAll('.history-item-container');
+            let matchCount = 0;
+            historyItems.forEach(item => {
+                const btn = item.querySelector('.history-btn');
+                if (!btn) return;
+                const title = btn.textContent.toLowerCase();
+                const matches = title.includes(query);
+                item.classList.toggle('search-hidden', !matches);
+                if (matches) matchCount++;
+            });
+        });
+
+        // Clear button
+        if (searchClearBtn) {
+            searchClearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                searchClearBtn.classList.add('hidden');
+                clearSearchFilter();
+                searchInput.focus();
+            });
+        }
+
+        // Escape key to close search
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                searchBarContainer.classList.add('hidden');
+                searchChatBtn.classList.remove('active');
+                searchInput.value = '';
+                clearSearchFilter();
+                if (searchClearBtn) searchClearBtn.classList.add('hidden');
+            }
+        });
+    }
+
+    function clearSearchFilter() {
+        const historyItems = historyList.querySelectorAll('.history-item-container');
+        historyItems.forEach(item => item.classList.remove('search-hidden'));
+    }
+
+    // 3. Export Chat Button (file-text icon)
+    const exportChatBtn = document.getElementById('export-chat-btn');
+    if (exportChatBtn) {
+        exportChatBtn.addEventListener('click', () => {
+            const messages = chatContainer.querySelectorAll('.message-row');
+            if (!messages || messages.length === 0) {
+                showToast('No messages to export', 'warning');
+                return;
+            }
+
+            let exportText = '=== Ask AI - Chat Export ===\n';
+            exportText += `Date: ${new Date().toLocaleString()}\n`;
+            exportText += '================================\n\n';
+
+            messages.forEach(row => {
+                const isUser = row.classList.contains('user');
+                const isBot = row.classList.contains('bot');
+                const contentEl = row.querySelector('.msg-content');
+                if (!contentEl) return;
+
+                const sender = isUser ? '🧑 You' : (isBot ? '🤖 Ask AI' : 'System');
+                // Get text content, preserving line breaks
+                const text = contentEl.innerText || contentEl.textContent;
+
+                exportText += `${sender}:\n${text}\n\n---\n\n`;
+            });
+
+            // Create and trigger download
+            const blob = new Blob([exportText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ask-ai-chat-${new Date().toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Chat exported successfully!', 'success');
+        });
     }
 
     // Mobile Sidebar Toggle
