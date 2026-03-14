@@ -124,10 +124,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!skipWelcome) {
             chatContainer.appendChild(chatWelcome);
             chatWelcome.style.display = 'flex';
+            document.body.classList.add('welcome-active');
             if (document.getElementById('prompt-suggestions')) {
                 document.getElementById('prompt-suggestions').style.display = 'flex';
             }
         } else {
+            document.body.classList.remove('welcome-active');
             // Show loader if we are skipping welcome (means we are about to load a chat)
             chatWelcome.style.display = 'none';
             if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
@@ -658,8 +660,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (messages.length === 0) {
                     chatContainer.appendChild(chatWelcome);
                     chatWelcome.style.display = 'flex';
+                    document.body.classList.add('welcome-active');
                     if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'flex';
                 } else {
+                    document.body.classList.remove('welcome-active');
                     messages.forEach(msg => {
                         appendMessageToUI(msg.content, msg.role, msg.emotion);
                     });
@@ -716,6 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
         userInput.style.height = 'auto';
         sendBtn.setAttribute('disabled', 'true');
         chatWelcome.style.display = 'none';
+        document.body.classList.remove('welcome-active');
         if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
 
         // Append User Msg
