@@ -1218,15 +1218,15 @@ body {
 }
 
 .toast-info {
-    background-color: rgba(27, 41, 68, 0.95);
+    background-color: var(--accent);
 }
 
 .toast-success {
-    background-color: rgba(16, 120, 80, 0.95);
+    background-color: var(--accent);
 }
 
 .toast-warning {
-    background-color: rgba(180, 120, 20, 0.95);
+    background-color: var(--accent);
 }
 
 /* --- RESPONSIVENESS AND MEDIA QUERIES --- */
