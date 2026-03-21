@@ -765,7 +765,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const jsonStr = part.substring(6);
                     try {
                         const data = JSON.parse(jsonStr);
-                        if (data.emotion && data.emotion !== 'neutral') {
+                        if (data.emotion) {
                             botMsgContent.parentElement.insertAdjacentHTML('beforeend', `<div class="msg-emotion">Detected tone: <span>${data.emotion}</span></div>`);
                         }
                         if (data.text) {
@@ -826,7 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
         row.className = `message-row ${role}`;
 
         let emotionBadge = '';
-        if (role === 'bot' && emotion && emotion !== 'neutral') {
+        if (role === 'bot' && emotion) {
             emotionBadge = `<div class="msg-emotion">Detected tone: <span>${emotion}</span></div>`;
         }
 
