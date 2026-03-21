@@ -247,53 +247,13 @@ def call_openrouter_api(prompt):
         raise RuntimeError(f"API returned status {response.status_code}")
 
 def detect_emotion(text):
-    local_emotion = detect_emotion_local(text)
-    
-    # Map the GoEmotions label to simpler categories used by the prompt logic
-    emotion_mapping = {
-        # happy
-        "joy": "happy", "amusement": "happy", "admiration": "happy", "love": "happy", 
-        "approval": "happy", "caring": "happy", "excitement": "happy", "gratitude": "happy", "optimism": "happy", "relief": "happy", "pride": "happy",
-        
-        # sad
-        "sadness": "sad", "disappointment": "sad", "grief": "sad", "remorse": "sad", "embarrassment": "sad",
-        
-        # angry
-        "anger": "angry", "annoyance": "angry", "disapproval": "angry", "disgust": "angry",
-        
-        # confused
-        "confusion": "confused",
-        
-        # curious
-        "curiosity": "curious", "realization": "curious", "surprise": "curious",
-        
-        # neutral
-        "neutral": "neutral",
-        
-        # others, could fallback to neutral
-        "fear": "sad", "nervousness": "sad"
-    }
-
-    mapped_emotion = emotion_mapping.get(local_emotion, "neutral")
-    return mapped_emotion
+    return detect_emotion_local(text)
 
 def generate_response(text, emotion, chat_history_context=""):
     if not OPENROUTER_API_KEY:
         return f"[Mock Response - OpenRouter Not Connected] I detected the tone '{emotion}'."
         
-    tone_instructions = ""
-    if emotion == "sad":
-        tone_instructions = "Respond in a supportive and empathetic tone. Show that you care."
-    elif emotion == "angry":
-        tone_instructions = "Respond calmly and try to de-escalate the situation. Be understanding but neutral."
-    elif emotion == "happy":
-        tone_instructions = "Respond in a cheerful, enthusiastic, and positive tone."
-    elif emotion == "confused":
-        tone_instructions = "Explain things extremely clearly and simply. Break things down step-by-step."
-    elif emotion == "curious":
-        tone_instructions = "Respond with an informative, engaging, and detailed tone. Provide context."
-    else:
-        tone_instructions = "Respond normally, helpful and polite."
+    tone_instructions = f"The user's detected emotion is '{emotion}'. Adapt your response tone accordingly to match and address this emotion appropriately."
 
     prompt = f"""
     You are a helpful AI chatbot. Respond to the user's message appropriately.
@@ -388,20 +348,7 @@ def chat():
         emotion = detect_emotion(user_message)
         yield f"data: {json.dumps({'emotion': emotion})}\n\n"
         
-        tone_instructions = ""
-        if emotion == "sad":
-            tone_instructions = "Respond in a supportive and empathetic tone."
-        elif emotion == "angry":
-            tone_instructions = "Respond calmly and try to de-escalate the situation."
-        elif emotion == "happy":
-            tone_instructions = "Respond in a cheerful, enthusiastic tone."
-        elif emotion == "confused":
-            tone_instructions = "Explain things extremely clearly and simply step-by-step."
-        elif emotion == "curious":
-            tone_instructions = "Respond with an informative, engaging, and detailed tone. Provide context."
-        
-        else:
-            tone_instructions = "Respond normally, helpful and polite."
+        tone_instructions = f"The user's detected emotion is '{emotion}'. Adapt your response tone accordingly to match and address this emotion appropriately."
 
         prompt = f"You are a helpful AI assistant.\nInstruction for your response style based on user emotion: {tone_instructions}\n\n{context_str}\nUser's message: '{user_message}'"
         
