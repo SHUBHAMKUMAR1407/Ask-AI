@@ -399,6 +399,7 @@ def chat():
             tone_instructions = "Explain things extremely clearly and simply step-by-step."
         elif emotion == "curious":
             tone_instructions = "Respond with an informative, engaging, and detailed tone. Provide context."
+        
         else:
             tone_instructions = "Respond normally, helpful and polite."
 
