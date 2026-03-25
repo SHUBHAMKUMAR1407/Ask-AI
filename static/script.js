@@ -665,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     document.body.classList.remove('welcome-active');
                     messages.forEach(msg => {
-                        appendMessageToUI(msg.content, msg.role, msg.emotion);
+                        appendMessageToUI(msg.content, msg.role, msg.emotion, msg._id, msg.image_url);
                     });
                 }
             }
@@ -691,9 +691,47 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const attachBtn = document.getElementById('attach-btn');
+    const imageUpload = document.getElementById('image-upload');
+    const imagePreviewContainer = document.getElementById('image-preview-container');
+    const imagePreviewImg = document.getElementById('image-preview-img');
+    const removeImageBtn = document.getElementById('remove-image-btn');
+    
+    attachBtn.addEventListener('click', () => {
+        if (!token) {
+            showToast('Please sign in to upload images', 'info');
+            return;
+        }
+        imageUpload.click();
+    });
+    
+    imageUpload.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreviewImg.src = e.target.result;
+                imagePreviewContainer.classList.remove('hidden');
+                sendBtn.removeAttribute('disabled');
+                userInput.focus();
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    });
+
+    removeImageBtn.addEventListener('click', () => {
+        imageUpload.value = '';
+        imagePreviewContainer.classList.add('hidden');
+        imagePreviewImg.src = '';
+        if (!userInput.value.trim()) {
+            sendBtn.setAttribute('disabled', 'true');
+        }
+    });
+
     sendBtn.addEventListener('click', async () => {
         const text = userInput.value.trim();
-        if (!text) return;
+        const file = imageUpload.files[0];
+        
+        if (!text && !file) return;
 
         // Create Chat Session only if logged in
         if (!currentChatId && token) {
@@ -715,16 +753,53 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (e) { console.error(e); }
         }
 
-        // Setup UI for new streaming msg
         userInput.value = '';
         userInput.style.height = 'auto';
         sendBtn.setAttribute('disabled', 'true');
+        
+        let uploadedImageUrl = window._pendingEditImageUrl || null;
+        window._pendingEditImageUrl = null;
+        if (file) {
+            sendBtn.querySelector('.sound-wave-icon').innerText = 'Uploading...';
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            try {
+                const uploadRes = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                
+                if (uploadRes.ok) {
+                    const uploadData = await uploadRes.json();
+                    uploadedImageUrl = uploadData.url;
+                } else {
+                    showToast('Failed to upload image', 'error');
+                    sendBtn.removeAttribute('disabled');
+                    sendBtn.querySelector('.sound-wave-icon').innerText = 'Send';
+                    return;
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Upload error', 'error');
+                sendBtn.removeAttribute('disabled');
+                sendBtn.querySelector('.sound-wave-icon').innerText = 'Send';
+                return;
+            }
+        }
+        
+        imageUpload.value = '';
+        imagePreviewContainer.classList.add('hidden');
+        imagePreviewImg.src = '';
+        sendBtn.querySelector('.sound-wave-icon').innerText = 'Send';
+
         chatWelcome.style.display = 'none';
         document.body.classList.remove('welcome-active');
         if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
 
         // Append User Msg
-        appendMessageToUI(text, 'user');
+        const userRow = appendMessageToUI(text, 'user', null, null, uploadedImageUrl);
 
         // Append Empty Bot Msg for streaming
         const botMsgContent = appendEmptyBotMessage();
@@ -735,11 +810,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const reqHeaders = { 'Content-Type': 'application/json' };
             if (token) reqHeaders['Authorization'] = `Bearer ${token}`;
 
+            const payload = { chat_id: currentChatId, message: text };
+            if (uploadedImageUrl) {
+                payload.image_url = uploadedImageUrl;
+            }
+
             // Request the SSE stream endpoint
             const res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: reqHeaders,
-                body: JSON.stringify({ chat_id: currentChatId, message: text })
+                body: JSON.stringify(payload)
             });
 
             if (res.status === 401 && token) { performLogout(); return; }
@@ -779,6 +859,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             currentChatId = data.chat_id;
                         }
                         if (data.done) {
+                            if (data.user_message_id && userRow) {
+                                userRow.dataset.id = data.user_message_id;
+                            }
                             if (token) loadHistory(); // reload titles
                         }
                     } catch (e) {
@@ -821,13 +904,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return row.querySelector('.msg-content');
     }
 
-    function appendMessageToUI(text, role, emotion = null) {
+    function appendMessageToUI(text, role, emotion = null, msgId = null, imageUrl = null) {
         const row = document.createElement('div');
         row.className = `message-row ${role}`;
+        if (msgId) row.dataset.id = msgId;
+        if (imageUrl) row.dataset.imageUrl = imageUrl;
 
         let emotionBadge = '';
         if (role === 'bot' && emotion) {
             emotionBadge = `<div class="msg-emotion">Detected tone: <span>${emotion}</span></div>`;
+        }
+        
+        let imageHtml = '';
+        if (imageUrl) {
+            imageHtml = `<img src="${imageUrl}" alt="Attached image" />`;
         }
 
         // Only parse Markdown for bot, keep user text raw
@@ -859,15 +949,132 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="message-inner">
                 ${avatarHtml}
                 <div class="msg-content-wrapper">
-                    <div class="msg-content ${role === 'bot' ? 'markdown-body' : ''}">${contentHtml}</div>
+                    <div class="msg-content ${role === 'bot' ? 'markdown-body' : ''}">${imageHtml}${contentHtml}</div>
                     ${emotionBadge}
+                    ${role === 'user' ? `
+                    <div class="msg-actions">
+                        <button class="msg-action-btn edit-msg-btn" title="Edit text">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                        <button class="msg-action-btn copy-msg-btn" title="Copy text">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                    ` : ''}
                 </div>
             </div>
         `;
 
         chatContainer.appendChild(row);
         scrollToBottom();
+        return row;
     }
+
+    // --- CHAT MESSAGE ACTIONS (Copy/Edit) ---
+    chatContainer.addEventListener('click', async (e) => {
+        const copyBtn = e.target.closest('.copy-msg-btn');
+        const editBtn = e.target.closest('.edit-msg-btn');
+        
+        if (copyBtn) {
+            const row = copyBtn.closest('.message-row');
+            const contentDiv = row.querySelector('.msg-content');
+            if (contentDiv) {
+                const text = contentDiv.innerText;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    showToast('Text copied to clipboard!', 'success');
+                } catch {
+                    // Fallback
+                    const input = document.createElement('textarea');
+                    input.value = text;
+                    document.body.appendChild(input);
+                    input.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(input);
+                    showToast('Text copied!', 'success');
+                }
+            }
+        }
+        
+        if (editBtn) {
+            const row = editBtn.closest('.message-row');
+            if (row.classList.contains('editing')) return;
+            
+            const contentWrapper = row.querySelector('.msg-content-wrapper');
+            row.dataset.originalHtml = contentWrapper.innerHTML;
+            
+            const contentDiv = row.querySelector('.msg-content');
+            const text = contentDiv.innerText || contentDiv.textContent;
+            
+            row.classList.add('editing');
+            contentWrapper.innerHTML = `
+                <div class="edit-container">
+                    <textarea class="edit-textarea"></textarea>
+                    <div class="edit-actions">
+                        <button class="edit-cancel-btn">Cancel</button>
+                        <button class="edit-save-btn">Save & Submit</button>
+                    </div>
+                </div>
+            `;
+            const textarea = contentWrapper.querySelector('textarea');
+            textarea.value = text;
+            textarea.style.height = textarea.scrollHeight + 'px';
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = this.scrollHeight + 'px';
+            });
+            textarea.focus();
+        }
+        
+        if (e.target.closest('.edit-cancel-btn')) {
+            const row = e.target.closest('.message-row');
+            const contentWrapper = row.querySelector('.msg-content-wrapper');
+            contentWrapper.innerHTML = row.dataset.originalHtml;
+            row.classList.remove('editing');
+        }
+        
+        if (e.target.closest('.edit-save-btn')) {
+            const row = e.target.closest('.message-row');
+            const msgId = row.dataset.id;
+            const newText = row.querySelector('.edit-textarea').value.trim();
+            if (!newText) return;
+            
+            if (row.dataset.imageUrl) {
+                window._pendingEditImageUrl = row.dataset.imageUrl;
+            } else {
+                window._pendingEditImageUrl = null;
+            }
+            
+            const saveBtn = e.target.closest('.edit-save-btn');
+            saveBtn.textContent = 'Saving...';
+            saveBtn.disabled = true;
+            
+            if (msgId && currentChatId && token) {
+                try {
+                    await fetch(`/api/chats/${currentChatId}/messages_after/${msgId}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                } catch (err) { console.error(err); }
+            }
+            
+            // Remove all subsequent messages from DOM
+            let nextRow = row.nextElementSibling;
+            while (nextRow) {
+                const toRemove = nextRow;
+                nextRow = nextRow.nextElementSibling;
+                toRemove.remove();
+            }
+            row.remove(); // remove this one too
+            
+            // Trigger send
+            userInput.value = newText;
+            userInput.style.height = 'auto';
+            userInput.style.height = userInput.scrollHeight + 'px';
+            sendBtn.removeAttribute('disabled');
+            sendBtn.click();
+        }
+    });
 
     // XSS Prevention helper
     function escapeHTML(str) {

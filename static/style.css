@@ -812,6 +812,102 @@ body {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
+.msg-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.message-row:hover .msg-actions {
+    opacity: 1;
+}
+
+.msg-action-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 6px;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.msg-action-btn:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+    color: var(--text-primary);
+}
+
+.msg-action-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* --- IN-PLACE EDITOR --- */
+.edit-container {
+    width: 100%;
+    background-color: var(--bg-input);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid var(--border-color);
+}
+
+.edit-textarea {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 16px;
+    resize: none;
+    outline: none;
+    width: 100%;
+    min-height: 50px;
+}
+
+.edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.edit-cancel-btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: transparent;
+    color: var(--text-secondary);
+    border: none;
+    transition: background-color 0.2s;
+}
+
+.edit-cancel-btn:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.edit-save-btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: var(--accent);
+    color: white;
+    border: none;
+    transition: filter 0.2s;
+}
+
+.edit-save-btn:hover {
+    filter: brightness(1.2);
+}
+
 /* bot-side is aligned left, no background pill */
 .message-row.bot .message-inner {
     align-items: flex-start;
@@ -905,7 +1001,64 @@ body {
     border-radius: 4px;
 }
 
-/* --- INPUT AREA --- */
+.msg-content img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: block;
+}
+
+/* --- INPUT AREA & ATTACHMENTS --- */
+.image-preview-container {
+    width: 100%;
+    padding: 6px 0 10px 44px;
+    /* Align deeply with the textarea inside the input-box */
+    display: flex;
+}
+
+.preview-img-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.preview-img-wrapper img {
+    height: 56px;
+    width: 56px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    object-fit: cover;
+    background: var(--bg-color);
+}
+
+.remove-image-btn {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    padding: 0;
+    transition: background 0.2s;
+}
+
+.remove-image-btn:hover {
+    background: #444;
+}
+
+.remove-image-btn i {
+    width: 12px;
+    height: 12px;
+}
+
 .input-container {
     position: absolute;
     bottom: 0;
@@ -922,11 +1075,18 @@ body {
     width: 100%;
     max-width: 800px;
     background-color: var(--bg-input);
-    border-radius: 30px;
+    border-radius: 26px;
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
     padding: 10px 16px;
     position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.input-row {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
 }
 
 .attach-btn {

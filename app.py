@@ -12,6 +12,8 @@ from bson.objectid import ObjectId
 from dotenv import load_dotenv
 from authlib.integrations.flask_client import OAuth
 import binascii
+import cloudinary
+import cloudinary.uploader
 
 from emotion_model import detect_emotion_local
 
@@ -52,6 +54,14 @@ try:
     print("Successfully connected to MongoDB.")
 except Exception as e:
     print(f"Failed to connect to MongoDB: {e}")
+
+# Cloudinary Configuration
+cloudinary.config(
+  cloud_name = os.environ.get('CLOUDINARY_CLOUD_NAME'),
+  api_key = os.environ.get('CLOUDINARY_API_KEY'),
+  api_secret = os.environ.get('CLOUDINARY_API_SECRET'),
+  secure = True
+)
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 
@@ -216,6 +226,38 @@ def get_messages(current_user, chat_id):
         msg['chat_id'] = str(msg['chat_id'])
     return jsonify(messages), 200
 
+@app.route("/api/chats/<chat_id>/messages_after/<message_id>", methods=["DELETE"])
+@token_required
+def truncate_messages(current_user, chat_id, message_id):
+    chat = chats_collection.find_one({"_id": ObjectId(chat_id), "user_id": current_user["_id"]})
+    if not chat:
+        return jsonify({"error": "Unauthorized"}), 403
+        
+    msg = messages_collection.find_one({"_id": ObjectId(message_id), "chat_id": ObjectId(chat_id)})
+    if not msg:
+        return jsonify({"error": "Message not found"}), 404
+        
+    messages_collection.delete_many({
+        "chat_id": ObjectId(chat_id),
+        "created_at": {"$gte": msg["created_at"]}
+    })
+    return jsonify({"success": True}), 200
+
+@app.route("/api/upload", methods=["POST"])
+@token_required
+def upload_image(current_user):
+    if 'image' not in request.files:
+        return jsonify({"error": "No image part"}), 400
+    file = request.files['image']
+    if file.filename == '':
+        return jsonify({"error": "No selected file"}), 400
+    if file:
+        try:
+            upload_result = cloudinary.uploader.upload(file)
+            return jsonify({"url": upload_result["secure_url"]}), 200
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
 # --- OPENROUTER INTEGRATION ---
 def call_openrouter_api(prompt):
     if not OPENROUTER_API_KEY:
@@ -281,6 +323,7 @@ def chat():
     data = request.json
     user_message = data.get("message", "")
     chat_id = data.get("chat_id")
+    image_url = data.get("image_url")
     
     # Optional Auth check for guest mode
     user_id = None
@@ -350,7 +393,14 @@ def chat():
         
         tone_instructions = f"The user's detected emotion is '{emotion}'. Adapt your response tone accordingly to match and address this emotion appropriately."
 
-        prompt = f"You are a helpful AI assistant.\nInstruction for your response style based on user emotion: {tone_instructions}\n\n{context_str}\nUser's message: '{user_message}'"
+        prompt_text = f"You are a helpful AI assistant.\nInstruction for your response style based on user emotion: {tone_instructions}\n\n{context_str}\nUser's message: '{user_message}'"
+        
+        message_content = prompt_text
+        if image_url:
+            message_content = [
+                {"type": "text", "text": prompt_text},
+                {"type": "image_url", "image_url": {"url": image_url}}
+            ]
         
         full_response = ""
         if not OPENROUTER_API_KEY:
@@ -367,7 +417,7 @@ def chat():
             }
             payload = {
                 "model": "google/gemini-2.5-flash",
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": [{"role": "user", "content": message_content}],
                 "stream": True,
                 "max_tokens": 2000
             }
@@ -403,14 +453,17 @@ def chat():
                 yield f"data: {json.dumps({'text': ' Error connecting to OpenRouter API. '})}\n\n"
                 
         # Save user message and bot response only if authenticated
+        user_msg_id = None
         if user_id and chat_id:
             # Save user message
-            messages_collection.insert_one({
+            user_msg_result = messages_collection.insert_one({
                 "chat_id": ObjectId(chat_id),
                 "role": "user",
                 "content": user_message,
+                "image_url": image_url if image_url else None,
                 "created_at": datetime.datetime.utcnow()
             })
+            user_msg_id = str(user_msg_result.inserted_id)
             # Save bot response
             messages_collection.insert_one({
                 "chat_id": ObjectId(chat_id),
@@ -420,7 +473,7 @@ def chat():
                 "created_at": datetime.datetime.utcnow()
             })
         
-        yield f"data: {json.dumps({'done': True, 'title': new_title, 'chat_id': str(chat_id) if chat_id else None})}\n\n"
+        yield f"data: {json.dumps({'done': True, 'title': new_title, 'chat_id': str(chat_id) if chat_id else None, 'user_message_id': user_msg_id})}\n\n"
 
     return Response(stream_with_context(generate()), mimetype='text/event-stream')
 

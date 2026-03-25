@@ -117,13 +117,22 @@
             <!-- Input Area -->
             <div class="input-container">
                 <div class="input-box">
-                    <button class="attach-btn"><i data-feather="plus"></i></button>
-                    <textarea id="user-input" placeholder="Type a message..." rows="1"></textarea>
-                    <div class="input-actions">
-                        <button class="mic-btn"><i data-feather="mic"></i></button>
-                        <button id="send-btn" class="send-btn" disabled>
-                            <div class="sound-wave-icon">Send</div>
-                        </button>
+                    <div id="image-preview-container" class="image-preview-container hidden">
+                        <div class="preview-img-wrapper">
+                            <img id="image-preview-img" src="" alt="Preview">
+                            <button id="remove-image-btn" class="remove-image-btn"><i data-feather="x"></i></button>
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <input type="file" id="image-upload" accept="image/*" style="display: none;" />
+                        <button class="attach-btn" id="attach-btn"><i data-feather="plus"></i></button>
+                        <textarea id="user-input" placeholder="Type a message..." rows="1"></textarea>
+                        <div class="input-actions">
+                            <button class="mic-btn"><i data-feather="mic"></i></button>
+                            <button id="send-btn" class="send-btn" disabled>
+                                <div class="sound-wave-icon">Send</div>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <!-- Suggestion Pills -->
