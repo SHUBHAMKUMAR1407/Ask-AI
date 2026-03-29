@@ -186,7 +186,7 @@
             <div class="auth-form" id="profile-form">
                 <div class="input-group">
                     <label>Email ID</label>
-                    <input type="text" id="profile-email" disabled style="opacity:0.6; cursor:not-allowed;">
+                    <input type="text" id="profile-email" disabled>
                 </div>
                 <div class="name-fields">
                     <div class="input-group">
@@ -195,9 +195,7 @@
                     </div>
                 </div>
                 <button id="profile-save-btn" class="auth-submit-btn">Save Changes</button>
-                <button id="profile-logout-btn" class="auth-submit-btn"
-                    style="background-color: transparent; border: 1px solid rgba(255,255,255,0.1); margin-top: 15px;">Log
-                    Out</button>
+                <button id="profile-logout-btn" class="auth-outline-btn">Log Out</button>
             </div>
         </div>
     </div>
@@ -213,10 +211,8 @@
                 Are you sure you want to permanently delete this chat? This action cannot be undone.
             </p>
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button onclick="closeDeleteModal()"
-                    style="background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-primary); padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Cancel</button>
-                <button id="confirm-delete-btn"
-                    style="background-color: var(--danger); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Delete</button>
+                <button onclick="closeDeleteModal()" class="auth-outline-btn" style="width: auto; margin-top: 0; padding: 10px 16px;">Cancel</button>
+                <button id="confirm-delete-btn" class="auth-submit-btn" style="width: auto; margin-top: 0; padding: 10px 16px; background-color: var(--danger);">Delete</button>
             </div>
         </div>
     </div>
@@ -258,10 +254,8 @@
                 <input type="text" id="rename-input" placeholder="Enter new name..." autocomplete="off">
             </div>
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button onclick="closeRenameModal()"
-                    style="background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-primary); padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Cancel</button>
-                <button id="confirm-rename-btn"
-                    style="background-color: var(--accent); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;">Save</button>
+                <button onclick="closeRenameModal()" class="auth-outline-btn" style="width: auto; margin-top: 0; padding: 10px 16px;">Cancel</button>
+                <button id="confirm-rename-btn" class="auth-submit-btn" style="width: auto; margin-top: 0; padding: 10px 16px;">Save</button>
             </div>
         </div>
     </div>

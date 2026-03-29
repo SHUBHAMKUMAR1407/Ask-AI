@@ -637,19 +637,21 @@ body {
 }
 
 .sign-in-btn {
-    background-color: #2b2b2f;
-    color: #e3e3e3;
+    background-color: var(--accent);
+    color: #ffffff;
     border: none;
     border-radius: 20px;
     padding: 8px 16px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
 .sign-in-btn:hover {
-    background-color: #3f3f46;
+    background-color: #2b3b55;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .icon-btn {
@@ -1065,7 +1067,7 @@ body {
     left: 0;
     right: 0;
     padding: 20px 20px 15px;
-    background: linear-gradient(0deg, rgba(255, 255, 255, 0.22) 30%, transparent 100%);
+    background: linear-gradient(0deg, rgba(255, 255, 255, 0.05) 10%, transparent 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1074,7 +1076,7 @@ body {
 .input-box {
     width: 100%;
     max-width: 800px;
-    background-color: var(--bg-input);
+    background-color: rgba(255, 255, 255, 0.12);
     border-radius: 26px;
     display: flex;
     flex-direction: column;
@@ -1233,7 +1235,8 @@ body {
     width: 100vw;
     height: 100vh;
     background-color: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     z-index: 9999;
     display: flex;
     justify-content: center;
@@ -1247,10 +1250,10 @@ body {
 .auth-modal-content {
     background-color: var(--bg-sidebar);
     width: 400px;
-    border-radius: 16px;
+    border-radius: 20px;
     padding: 30px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .auth-modal-header {
@@ -1263,17 +1266,19 @@ body {
 .auth-modal-header h2 {
     font-size: 20px;
     font-weight: 600;
+    color: #ffffff;
 }
 
 .close-modal-btn {
     background: transparent;
     border: none;
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.6);
     cursor: pointer;
+    transition: color 0.2s;
 }
 
 .close-modal-btn:hover {
-    color: var(--text-primary);
+    color: #ffffff;
 }
 
 .auth-error-msg {
@@ -1299,25 +1304,33 @@ body {
     display: block;
     font-size: 13px;
     font-weight: 500;
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.8);
     margin-bottom: 8px;
 }
 
 .input-group input {
     width: 100%;
     box-sizing: border-box;
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
     padding: 12px 15px;
-    color: var(--text-primary);
+    color: #ffffff;
     font-family: inherit;
     font-size: 14px;
+    transition: all 0.2s ease;
 }
 
 .input-group input:focus {
     outline: none;
-    border-color: var(--text-secondary);
+    background-color: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.input-group input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .auth-submit-btn {
@@ -1327,32 +1340,55 @@ body {
     border: none;
     border-radius: 20px;
     padding: 12px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
     margin-top: 10px;
-    transition: background-color 0.2s;
+    transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
 .auth-submit-btn:hover {
     background-color: #2b3b55;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.auth-outline-btn {
+    width: 100%;
+    background-color: transparent;
+    color: #e3e3e3;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: all 0.2s ease;
+}
+
+.auth-outline-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
 }
 
 .auth-footer {
     text-align: center;
     margin-top: 25px;
     font-size: 13px;
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.6);
 }
 
 .auth-footer a {
-    color: var(--accent);
+    color: #e3e3e3;
     text-decoration: none;
     font-weight: 500;
 }
 
 .auth-footer a:hover {
     text-decoration: underline;
+    color: #ffffff;
 }
 
 /* --- TOAST NOTIFICATIONS --- */
