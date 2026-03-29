@@ -696,7 +696,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const imagePreviewContainer = document.getElementById('image-preview-container');
     const imagePreviewImg = document.getElementById('image-preview-img');
     const removeImageBtn = document.getElementById('remove-image-btn');
-    
+
     attachBtn.addEventListener('click', () => {
         if (!token) {
             showToast('Please sign in to upload images', 'info');
@@ -704,7 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         imageUpload.click();
     });
-    
+
     imageUpload.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
             const reader = new FileReader();
@@ -730,7 +730,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sendBtn.addEventListener('click', async () => {
         const text = userInput.value.trim();
         const file = imageUpload.files[0];
-        
+
         if (!text && !file) return;
 
         // Create Chat Session only if logged in
@@ -756,21 +756,21 @@ document.addEventListener('DOMContentLoaded', () => {
         userInput.value = '';
         userInput.style.height = 'auto';
         sendBtn.setAttribute('disabled', 'true');
-        
+
         let uploadedImageUrl = window._pendingEditImageUrl || null;
         window._pendingEditImageUrl = null;
         if (file) {
             sendBtn.querySelector('.sound-wave-icon').innerText = 'Uploading...';
             const formData = new FormData();
             formData.append('image', file);
-            
+
             try {
                 const uploadRes = await fetch('/api/upload', {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}` },
                     body: formData
                 });
-                
+
                 if (uploadRes.ok) {
                     const uploadData = await uploadRes.json();
                     uploadedImageUrl = uploadData.url;
@@ -788,7 +788,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
         }
-        
+
         imageUpload.value = '';
         imagePreviewContainer.classList.add('hidden');
         imagePreviewImg.src = '';
@@ -914,7 +914,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (role === 'bot' && emotion) {
             emotionBadge = `<div class="msg-emotion">Detected tone: <span>${emotion}</span></div>`;
         }
-        
+
         let imageHtml = '';
         if (imageUrl) {
             imageHtml = `<img src="${imageUrl}" alt="Attached image" />`;
@@ -974,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatContainer.addEventListener('click', async (e) => {
         const copyBtn = e.target.closest('.copy-msg-btn');
         const editBtn = e.target.closest('.edit-msg-btn');
-        
+
         if (copyBtn) {
             const row = copyBtn.closest('.message-row');
             const contentDiv = row.querySelector('.msg-content');
@@ -995,60 +995,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         }
-        
+
         if (editBtn) {
             const row = editBtn.closest('.message-row');
             if (row.classList.contains('editing')) return;
-            
+
             const contentWrapper = row.querySelector('.msg-content-wrapper');
             row.dataset.originalHtml = contentWrapper.innerHTML;
-            
+
             const contentDiv = row.querySelector('.msg-content');
             const text = contentDiv.innerText || contentDiv.textContent;
-            
+
             row.classList.add('editing');
             contentWrapper.innerHTML = `
                 <div class="edit-container">
                     <textarea class="edit-textarea"></textarea>
                     <div class="edit-actions">
                         <button class="edit-cancel-btn">Cancel</button>
-                        <button class="edit-save-btn">Save & Submit</button>
+                        <button class="edit-save-btn">Update</button>
                     </div>
                 </div>
             `;
             const textarea = contentWrapper.querySelector('textarea');
             textarea.value = text;
             textarea.style.height = textarea.scrollHeight + 'px';
-            textarea.addEventListener('input', function() {
+            textarea.addEventListener('input', function () {
                 this.style.height = 'auto';
                 this.style.height = this.scrollHeight + 'px';
             });
             textarea.focus();
         }
-        
+
         if (e.target.closest('.edit-cancel-btn')) {
             const row = e.target.closest('.message-row');
             const contentWrapper = row.querySelector('.msg-content-wrapper');
             contentWrapper.innerHTML = row.dataset.originalHtml;
             row.classList.remove('editing');
         }
-        
+
         if (e.target.closest('.edit-save-btn')) {
             const row = e.target.closest('.message-row');
             const msgId = row.dataset.id;
             const newText = row.querySelector('.edit-textarea').value.trim();
             if (!newText) return;
-            
+
             if (row.dataset.imageUrl) {
                 window._pendingEditImageUrl = row.dataset.imageUrl;
             } else {
                 window._pendingEditImageUrl = null;
             }
-            
+
             const saveBtn = e.target.closest('.edit-save-btn');
             saveBtn.textContent = 'Saving...';
             saveBtn.disabled = true;
-            
+
             if (msgId && currentChatId && token) {
                 try {
                     await fetch(`/api/chats/${currentChatId}/messages_after/${msgId}`, {
@@ -1057,7 +1057,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 } catch (err) { console.error(err); }
             }
-            
+
             // Remove all subsequent messages from DOM
             let nextRow = row.nextElementSibling;
             while (nextRow) {
@@ -1066,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 toRemove.remove();
             }
             row.remove(); // remove this one too
-            
+
             // Trigger send
             userInput.value = newText;
             userInput.style.height = 'auto';
@@ -1260,7 +1260,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- HEADER BUTTONS FUNCTIONALITY ---
-    
+
     // 1. Share Chat Button (user-plus icon)
     const headerShareBtn = document.getElementById('header-share-btn');
     if (headerShareBtn) {
