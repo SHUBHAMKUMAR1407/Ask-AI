@@ -1308,6 +1308,30 @@ body {
     margin-bottom: 8px;
 }
 
+.auth-password-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.auth-password-header label {
+    margin-bottom: 0;
+}
+
+.forgot-password-link {
+    font-size: 12px;
+    color: #a0bcd4;
+    text-decoration: none;
+    transition: color 0.2s;
+    font-weight: 500;
+}
+
+.forgot-password-link:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
 .input-group input {
     width: 100%;
     box-sizing: border-box;
@@ -1462,6 +1486,272 @@ body.welcome-active .input-box {
         background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
         top 0.4s cubic-bezier(0.4, 0, 0.2, 1),
         box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ========================================================= */
+/* PROFILE MODAL (Edit Profile Style)                        */
+/* ========================================================= */
+.profile-modal-content {
+    width: 420px !important;
+    padding: 28px 32px !important;
+    background-color: #1e3a55 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4) !important;
+}
+
+.profile-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.profile-modal-header h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #e8f0f8;
+}
+
+.profile-modal-header .close-modal-btn {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.profile-modal-header .close-modal-btn:hover {
+    color: #ffffff;
+}
+
+/* --- Avatar Section --- */
+.profile-avatar-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 28px;
+}
+
+.profile-avatar-circle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2a4a6b, #3a6090);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.profile-avatar-circle:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.profile-avatar-initials {
+    font-size: 42px;
+    font-weight: 600;
+    color: #c8ddf0;
+    letter-spacing: 2px;
+    user-select: none;
+}
+
+.profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.profile-avatar-img.hidden {
+    display: none;
+}
+
+.profile-avatar-camera {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 32px;
+    height: 32px;
+    background-color: #1e3a55;
+    border: 2px solid #1e3a55;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a0bcd4;
+    transition: background-color 0.2s;
+}
+
+.profile-avatar-camera i,
+.profile-avatar-camera svg {
+    width: 14px;
+    height: 14px;
+}
+
+.profile-avatar-circle:hover .profile-avatar-camera {
+    background-color: #2a4a6b;
+    color: #e0ecf5;
+}
+
+/* --- Avatar Image --- */
+.profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.profile-avatar-img.hidden {
+    display: none;
+}
+
+/* --- Avatar Delete Button --- */
+.profile-avatar-delete {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #1e3a55;
+    /* Match camera button default */
+    border: 2px solid #1e3a55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a0bcd4;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 5;
+    padding: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.profile-avatar-delete i,
+.profile-avatar-delete svg {
+    width: 14px;
+    height: 14px;
+}
+
+.profile-avatar-delete:hover {
+    background-color: #d32f2f;
+    /* Professional deep crimson red, not orange */
+    border-color: #d32f2f;
+    color: #ffffff;
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    /* Neutral shadow, avoiding color glow */
+}
+
+.profile-avatar-delete.hidden {
+    display: none;
+}
+
+/* --- Form Fields --- */
+.profile-form-section {
+    margin-bottom: 20px;
+}
+
+.profile-input-group {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.profile-input-group:focus-within {
+    border-color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.profile-input-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #8ab4d4;
+    margin-bottom: 2px;
+}
+
+.profile-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #e8f0f8;
+    font-size: 16px;
+    font-family: inherit;
+    padding: 2px 0;
+}
+
+.profile-input::placeholder {
+    color: #5a8aaa;
+}
+
+.profile-input:disabled {
+    color: #b0ccdf;
+    opacity: 0.8;
+    cursor: not-allowed;
+}
+
+.profile-helper-text {
+    font-size: 13px;
+    color: #7faac5;
+    line-height: 1.5;
+    margin-top: 8px;
+    padding: 0 2px;
+}
+
+/* --- Footer Buttons --- */
+.profile-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.profile-cancel-btn {
+    padding: 10px 22px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    color: #b0ccdf;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.profile-cancel-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #e8f0f8;
+}
+
+.profile-save-btn {
+    padding: 10px 28px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: #ffffff;
+    color: #1e3a55;
+    border: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.profile-save-btn:hover {
+    background-color: #e8f0f8;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 @media (max-width: 1024px) {

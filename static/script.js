@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // State
     let isLoginMode = true;
+    let isForgotMode = false;
     let token = localStorage.getItem('token');
     let currentUsername = localStorage.getItem('username');
     let currentChatId = null;
@@ -171,6 +172,17 @@ document.addEventListener('DOMContentLoaded', () => {
         profileErrorMsg.classList.add('hidden');
         profileSuccessMsg.classList.add('hidden');
 
+        // Set avatar initials
+        const profileAvatarInitials = document.getElementById('profile-avatar-initials');
+        const profileAvatarImg = document.getElementById('profile-avatar-img');
+        if (profileAvatarInitials && currentUsername) {
+            const names = currentUsername.trim().split(/\s+/);
+            const initials = names.length >= 2
+                ? (names[0][0] + names[names.length - 1][0]).toUpperCase()
+                : currentUsername.substring(0, 2).toUpperCase();
+            profileAvatarInitials.textContent = initials;
+        }
+
         try {
             const res = await fetch('/api/user/profile', {
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -179,6 +191,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await res.json();
                 profileEmailInput.value = data.username;
                 profileFullNameInput.value = data.full_name;
+
+                // Update initials from fetched data
+                if (profileAvatarInitials && data.full_name) {
+                    const names = data.full_name.trim().split(/\s+/);
+                    const initials = names.length >= 2
+                        ? (names[0][0] + names[names.length - 1][0]).toUpperCase()
+                        : data.full_name.substring(0, 2).toUpperCase();
+                    profileAvatarInitials.textContent = initials;
+                }
+
+                // Show saved profile picture
+                const deleteBtn = document.getElementById('profile-avatar-delete');
+                if (data.profile_picture && profileAvatarImg) {
+                    profileAvatarImg.src = data.profile_picture;
+                    profileAvatarImg.classList.remove('hidden');
+                    if (profileAvatarInitials) profileAvatarInitials.style.display = 'none';
+                    if (deleteBtn) deleteBtn.classList.remove('hidden');
+                } else if (profileAvatarImg) {
+                    profileAvatarImg.classList.add('hidden');
+                    profileAvatarImg.src = '';
+                    if (profileAvatarInitials) profileAvatarInitials.style.display = '';
+                    if (deleteBtn) deleteBtn.classList.add('hidden');
+                }
             }
         } catch (e) { console.error("Could not fetch profile", e); }
     }
@@ -190,7 +225,77 @@ document.addEventListener('DOMContentLoaded', () => {
     if (profileLogoutBtn) {
         profileLogoutBtn.addEventListener('click', () => {
             window.closeProfileModal();
-            performLogout();
+        });
+    }
+
+    // --- PROFILE PHOTO UPLOAD ---
+    let pendingProfilePictureUrl = null;
+    let pendingProfilePictureDelete = false;
+
+    const profileAvatarClick = document.getElementById('profile-avatar-click');
+    const profilePhotoUpload = document.getElementById('profile-photo-upload');
+    const profileAvatarImg = document.getElementById('profile-avatar-img');
+    const profileAvatarInitialsEl = document.getElementById('profile-avatar-initials');
+    const profileAvatarDelete = document.getElementById('profile-avatar-delete');
+
+    if (profileAvatarClick) {
+        profileAvatarClick.addEventListener('click', (e) => {
+            // Don't open file picker if delete button was clicked
+            if (e.target.closest('.profile-avatar-delete')) return;
+            profilePhotoUpload.click();
+        });
+    }
+
+    // Delete photo button
+    if (profileAvatarDelete) {
+        profileAvatarDelete.addEventListener('click', (e) => {
+            e.stopPropagation();
+            profileAvatarImg.src = '';
+            profileAvatarImg.classList.add('hidden');
+            profileAvatarInitialsEl.style.display = '';
+            profileAvatarDelete.classList.add('hidden');
+            profilePhotoUpload.value = '';
+            pendingProfilePictureUrl = null;
+            pendingProfilePictureDelete = true;
+        });
+    }
+
+    if (profilePhotoUpload) {
+        profilePhotoUpload.addEventListener('change', async (e) => {
+            if (!e.target.files || !e.target.files[0]) return;
+            const file = e.target.files[0];
+
+            // Show preview immediately
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                profileAvatarImg.src = ev.target.result;
+                profileAvatarImg.classList.remove('hidden');
+                profileAvatarInitialsEl.style.display = 'none';
+                if (profileAvatarDelete) profileAvatarDelete.classList.remove('hidden');
+                pendingProfilePictureDelete = false;
+            };
+            reader.readAsDataURL(file);
+
+            // Upload to Cloudinary
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                const uploadRes = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                if (uploadRes.ok) {
+                    const uploadData = await uploadRes.json();
+                    pendingProfilePictureUrl = uploadData.url;
+                } else {
+                    showToast('Failed to upload photo', 'warning');
+                }
+            } catch (err) {
+                console.error('Photo upload error', err);
+                showToast('Error uploading photo', 'warning');
+            }
         });
     }
 
@@ -201,6 +306,13 @@ document.addEventListener('DOMContentLoaded', () => {
             profileErrorMsg.classList.add('hidden');
             profileSuccessMsg.classList.add('hidden');
 
+            const payload = { full_name: fullName };
+            if (pendingProfilePictureUrl) {
+                payload.profile_picture = pendingProfilePictureUrl;
+            } else if (pendingProfilePictureDelete) {
+                payload.profile_picture = '';
+            }
+
             try {
                 const res = await fetch('/api/user/profile', {
                     method: 'PUT',
@@ -208,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify({ full_name: fullName })
+                    body: JSON.stringify(payload)
                 });
 
                 const data = await res.json();
@@ -221,6 +333,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     localStorage.setItem('username', currentUsername);
                     profileName.textContent = currentUsername.toUpperCase();
                     avatarInitial.textContent = currentUsername.charAt(0).toUpperCase();
+
+                    // Save profile picture URL
+                    if (data.profile_picture) {
+                        localStorage.setItem('profilePicture', data.profile_picture);
+                    } else {
+                        localStorage.removeItem('profilePicture');
+                    }
+
+                    pendingProfilePictureUrl = null;
+                    pendingProfilePictureDelete = false;
                 } else {
                     profileErrorMsg.textContent = "Failed to update profile.";
                     profileErrorMsg.classList.remove('hidden');
@@ -241,6 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
         authEmailInput.value = '';
         authPasswordInput.value = '';
         if (authFullNameInput) authFullNameInput.value = '';
+        if (isForgotMode) document.getElementById('auth-back-link').click(); // Reset state
     }
 
     if (authToggleLink) {
@@ -253,18 +376,89 @@ document.addEventListener('DOMContentLoaded', () => {
                     authModalTitle.textContent = "Sign in to Gemini";
                     authToggleText.innerHTML = "Don't have an account? <a href='#' id='auth-toggle-link'>Sign up</a>";
                     if (authNameFields) authNameFields.classList.add('hidden');
+                    const forgotPw = document.getElementById('forgot-password-link');
+                    if (forgotPw) forgotPw.style.display = '';
                 } else {
                     authModalTitle.textContent = "Create an account";
                     authToggleText.innerHTML = "Already have an account? <a href='#' id='auth-toggle-link'>Sign in</a>";
                     if (authNameFields) authNameFields.classList.remove('hidden');
+                    const forgotPw = document.getElementById('forgot-password-link');
+                    if (forgotPw) forgotPw.style.display = 'none';
                 }
+                authErrorMsg.classList.add('hidden');
+            }
+            if (e.target.id === 'auth-back-link') {
+                e.preventDefault();
+                isForgotMode = false;
+                authModalTitle.textContent = isLoginMode ? "Sign in to Gemini" : "Create an account";
+                document.getElementById('auth-main-fields').classList.remove('hidden');
+                document.getElementById('auth-forgot-fields').classList.add('hidden');
+                document.getElementById('auth-toggle-text').classList.remove('hidden');
+                document.getElementById('auth-back-text').classList.add('hidden');
+                authSubmitBtn.textContent = "Continue";
                 authErrorMsg.classList.add('hidden');
             }
         });
     }
 
+    const forgotPasswordLink = document.getElementById('forgot-password-link');
+    if (forgotPasswordLink) {
+        forgotPasswordLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            isForgotMode = true;
+            authModalTitle.textContent = "Reset Password";
+            document.getElementById('auth-main-fields').classList.add('hidden');
+            document.getElementById('auth-forgot-fields').classList.remove('hidden');
+            document.getElementById('auth-toggle-text').classList.add('hidden');
+            document.getElementById('auth-back-text').classList.remove('hidden');
+            authSubmitBtn.textContent = "Reset Password";
+            authErrorMsg.classList.add('hidden');
+        });
+    }
+
     if (authSubmitBtn) {
         authSubmitBtn.addEventListener('click', async () => {
+            authErrorMsg.classList.add('hidden');
+            
+            if (isForgotMode) {
+                const email = document.getElementById('forgot-email').value.trim();
+                const fullName = document.getElementById('forgot-fullname').value.trim();
+                const newPassword = document.getElementById('forgot-new-password').value.trim();
+
+                if (!email || !fullName || !newPassword) {
+                    authErrorMsg.textContent = "Please fill in all fields.";
+                    authErrorMsg.classList.remove('hidden');
+                    return;
+                }
+
+                authSubmitBtn.textContent = "Resetting...";
+                try {
+                    const res = await fetch('/api/auth/reset-password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: email, full_name: fullName, new_password: newPassword })
+                    });
+                    const data = await res.json();
+                    
+                    if (res.ok) {
+                        showToast('Password reset successfully! Please sign in.', 'success');
+                        document.getElementById('auth-back-link').click(); // Go back to sign in
+                        authEmailInput.value = email;
+                    } else {
+                        authErrorMsg.textContent = data.message || "Failed to reset password.";
+                        authErrorMsg.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    authErrorMsg.textContent = "An error occurred. Please try again.";
+                    authErrorMsg.classList.remove('hidden');
+                } finally {
+                    if (isForgotMode) {
+                        authSubmitBtn.textContent = "Reset Password";
+                    }
+                }
+                return;
+            }
+
             const email = authEmailInput.value.trim();
             const password = authPasswordInput.value.trim();
             const fullName = authFullNameInput ? authFullNameInput.value.trim() : '';
@@ -275,6 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            authSubmitBtn.textContent = "Authenticating...";
             const endpoint = isLoginMode ? '/api/auth/login' : '/api/auth/register';
             const payload = { username: email, password: password };
             if (!isLoginMode) {
@@ -305,6 +500,8 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (err) {
                 authErrorMsg.textContent = "An error occurred. Please try again.";
                 authErrorMsg.classList.remove('hidden');
+            } finally {
+                authSubmitBtn.textContent = "Continue";
             }
         });
     }

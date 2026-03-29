@@ -132,13 +132,38 @@ def login():
         
     return jsonify({"message": "Invalid credentials"}), 401
 
+@app.route("/api/auth/reset-password", methods=["POST"])
+def reset_password():
+    data = request.json
+    username = data.get("username", "").strip()
+    full_name = data.get("full_name", "").strip()
+    new_password = data.get("new_password", "")
+    
+    if not username or not full_name or not new_password:
+        return jsonify({"message": "Please provide email, full name, and new password."}), 400
+        
+    user = users_collection.find_one({"username": username})
+    
+    # Simple security verification: Does the full name match?
+    if user and user.get("full_name", "").lower() == full_name.lower():
+        hashed_password = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+        
+        users_collection.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"password": hashed_password}}
+        )
+        return jsonify({"message": "Password reset successfully!"}), 200
+        
+    return jsonify({"message": "Email and Full Name combination not found."}), 404
+
 # --- USER PROFILE ROUTES ---
 @app.route("/api/user/profile", methods=["GET"])
 @token_required
 def get_profile(current_user):
     return jsonify({
         "username": current_user.get("username", ""),
-        "full_name": current_user.get("full_name", "")
+        "full_name": current_user.get("full_name", ""),
+        "profile_picture": current_user.get("profile_picture", "")
     }), 200
 
 @app.route("/api/user/profile", methods=["PUT"])
@@ -146,18 +171,25 @@ def get_profile(current_user):
 def update_profile(current_user):
     data = request.json
     full_name = data.get("full_name", "").strip()
+    profile_picture = data.get("profile_picture", "").strip()
     
     if not full_name:
         return jsonify({"message": "Full name is required"}), 400
+    
+    update_fields = {"full_name": full_name}
+    if "profile_picture" in data:
+        update_fields["profile_picture"] = profile_picture
         
     users_collection.update_one(
         {"_id": current_user["_id"]},
-        {"$set": {"full_name": full_name}}
+        {"$set": update_fields}
     )
     
+    final_picture = profile_picture if "profile_picture" in data else current_user.get("profile_picture", "")
     return jsonify({
         "message": "Profile updated successfully",
-        "full_name": full_name
+        "full_name": full_name,
+        "profile_picture": final_picture
     }), 200
 
 # --- CHAT ROUTES ---
