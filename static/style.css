@@ -751,7 +751,7 @@ body {
     display: flex;
     gap: 16px;
     align-items: flex-start;
-    padding: 0 20px;
+    padding: 0;
 }
 
 .message-row.user .message-inner {
