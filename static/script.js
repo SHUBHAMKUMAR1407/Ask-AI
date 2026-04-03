@@ -419,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (authSubmitBtn) {
         authSubmitBtn.addEventListener('click', async () => {
             authErrorMsg.classList.add('hidden');
-            
+
             if (isForgotMode) {
                 const email = document.getElementById('forgot-email').value.trim();
                 const fullName = document.getElementById('forgot-fullname').value.trim();
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ username: email, full_name: fullName, new_password: newPassword })
                     });
                     const data = await res.json();
-                    
+
                     if (res.ok) {
                         showToast('Password reset successfully! Please sign in.', 'success');
                         document.getElementById('auth-back-link').click(); // Go back to sign in
