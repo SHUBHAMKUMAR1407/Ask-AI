@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 Flask
 python-dotenv
 requests
@@ -8,3 +9,5 @@ Authlib
 PyJWT
 cloudinary
 gunicorn
+transformers
+torch
