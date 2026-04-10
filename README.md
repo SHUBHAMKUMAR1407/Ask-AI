@@ -1,98 +1,135 @@
-# Emotion-Aware Gemini Chatbot
+<div align="center">
 
-A simple, yet visually stunning chatbot web application powered by the **Gemini 2.5 Flash API**. 
+# 🧠 Emotion-Sensitive AI Chatbot
 
-The chatbot goes a step further than normal conversations: it analyzes the sentiment/emotion of the user's input before answering, then adjusts its conversational tone based on that emotion (happy, sad, angry, confused, or neutral).
+A next-generation, visually stunning conversational AI powered by **Google Gemini 2.5 Flash** and **Hugging Face Transformers**. This chatbot analyzes the emotional sentiment of your messages in real-time and dynamically adapts its conversational tone to be empathetic, cheerful, professional, or simplistic based on your current mood.
 
-## Features
-- **Emotion Detection:** Analyzes input to detect `happy`, `sad`, `angry`, `confused`, or `neutral` emotion tags.
-- **Contextual Responses:** Employs empathetic, calming, cheerful, or simplistic tones based on the derived emotion.
-- **Premium User Interface:** A gorgeous, glassmorphism-inspired chat UI with a toggleable Dark/Light mode and responsive design.
+[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-Backend-black.svg?logo=flask)](https://flask.palletsprojects.com/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-Emotion_Model-ee4c2c.svg?logo=pytorch)](https://pytorch.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248.svg?logo=mongodb)](https://www.mongodb.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Tech Stack
-- **Backend:** Python, Flask, Google Generative AI SDK
-- **Frontend:** HTML, CSS (Vanilla, Glassmorphism design), JavaScript
+</div>
 
-## Setup Instructions
+<br />
+
+## ✨ Key Features
+
+- 🎭 **Real-Time Emotion Detection:** Analyzes input locally using a fine-tuned Hugging Face Transformer model (`BERT`/`DistilRoBERTa`) to classify user statements into 5 core emotions: `happy`, `sad`, `angry`, `confused`, or `neutral`.
+- 💬 **Contextual Tone Adaptation:** Leverages the **Gemini 2.5 Flash API** (via OpenRouter) to adjust its response style. If you are frustrated, it becomes calming. If you are confused, it simplifies its answers. 
+- 📸 **Multimodal Image Attachments:** Secure, instant image uploads powered by **Cloudinary**. Users can attach images to their messages for vision-based AI insights.
+- 🔒 **Secure Authentication & Management:** Full JWT-based authentication system with encrypted passwords (`bcrypt`). Offers Guest mode, password resets, and user profile management.
+- 🎨 **Premium UI/UX:** A stunning, animated Glassmorphism design system built with responsive Vanilla HTML/CSS/JS. Features a highly requested **Dark/Light Mode** toggle that preserves your preferences across sessions.
+- 💾 **Persistent Chat History:** Safely stores your entire chat history in a robust MongoDB database, allowing you to resume conversations effortlessly.
+
+---
+
+## 🛠 Tech Stack
+
+### Backend & AI
+- **Python (Flask):** Robust API server routing and session management.
+- **PyTorch & Transformers:** Local NLP emotion classification.
+- **Google Gemini 2.5 Flash / OpenRouter:** Generative AI for highly contextual replies.
+
+### Data & Storage
+- **MongoDB:** NoSQL database handling users, chats, and messages.
+- **Cloudinary:** Scalable remote blob storage for image attachments.
+
+### Frontend
+- **HTML5, CSS3, ES6 JavaScript:** No heavy frameworks, just pure, optimized, and gorgeous glassmorphic UI design.
+- **FontAwesome & Google Fonts (Inter/Outfit):** Modern typography and professional iconography.
+
+---
+
+## 🚀 Setup & Installation
 
 ### 1. Prerequisites
-- Python 3.8+ installed
-- A valid Gemini API Key from Google AI Studio.
+Before you begin, ensure you have the following installed:
+- [Python 3.8+](https://www.python.org/downloads/)
+- [MongoDB](https://www.mongodb.com/try/download/community) (Local instance or Atlas URL)
+- An API Key from [OpenRouter](https://openrouter.ai/) for the Gemini Model.
+- A [Cloudinary](https://cloudinary.com/) account for image uploads.
 
-### 2. Installation
-Open your terminal (or command prompt), navigate to this project folder, and run:
+### 2. Clone and Install
+Open your terminal and clone the repository, then install the dependencies:
 
 ```bash
-# Optional: Create a virtual environment
+# Clone the repository
+git clone https://github.com/SHUBHAMKUMAR1407/Ask-AI.git
+cd Ask-AI
+
+# Create a virtual environment
 python -m venv venv
-# Activate the virtual environment (Windows)
+
+# Activate the virtual environment
+# On Windows:
 venv\Scripts\activate
-# Activate the virtual environment (Mac/Linux)
-# source venv/bin/activate
+# On Mac/Linux:
+source venv/bin/activate
 
 # Install the required dependencies
 pip install -r requirements.txt
 ```
 
 ### 3. Environment Variables
-You need to set your Gemini API key. There are two ways to do this:
+Create a file named `.env` in the root directory of your project. Provide the following configuration details:
 
-**Option A:** Create a `.env` file in the root directory:
-```
-GEMINI_API_KEY=your_api_key_here
-```
+```env
+# Server & Auth Configuration
+SECRET_KEY=your_secure_random_string_here
 
-**Option B:** Export it directly in your terminal:
-*(Windows CMD)*
-```cmd
-set GEMINI_API_KEY=your_api_key_here
-```
-*(Windows PowerShell)*
-```powershell
-$env:GEMINI_API_KEY="your_api_key_here"
-```
-*(Mac/Linux)*
-```bash
-export GEMINI_API_KEY="your_api_key_here"
+# Database Configuration
+MONGO_URI=mongodb://localhost:27017/  # Or your MongoDB Atlas URI
+
+# OpenRouter (Generative AI) Configuration
+OPENROUTER_API_KEY=your_openrouter_api_key_here
+
+# Cloudinary (Image Uploads) Configuration
+CLOUDINARY_CLOUD_NAME=your_cloudinary_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
 
-### 4. Running the Application
-Once dependencies are installed and the API key is set, start the Flask server:
+### 4. Run the Application
+With your dependencies installed and environment variables securely set, launch the application server:
 
 ```bash
 python app.py
 ```
 
-The application will now be running on `http://127.0.0.1:5000`.
+The application will start running at `http://127.0.0.1:5000`. 
+*(Note: On the first run, the local PyTorch transformer model will be downloaded automatically.)*
 
-### 5. Using the Bot
-- Open `http://127.0.0.1:5000` in your web browser.
-- Type a message that leans heavily into an emotion (e.g., *"I'm so frustrated today!"* or *"I am really confused about math!"*)
-- Watch the detected tone appear on the right side above the input box as the bot replies contextually!
+---
 
-## Prompt Structure
-The app uses two main prompts:
+## 📚 Project Structure
 
-**Prompt 1 (Emotion Detection):**
-```text
-Analyze the following text and determine the primary emotion of the user.
-You must respond with ONLY ONE of the following exact words depending on the emotion:
-- happy
-- sad
-- angry
-- confused
-- neutral
-
-Text: "{text}"
-Emotion:
+```
+Ask-AI/
+├── app.py                  # Main Flask application and API routing
+├── emotion_model.py        # Local NLP emotion classification logic
+├── survey_analysis.py      # Analytics script for bot evaluations
+├── requirements.txt        # Backend dependencies
+├── .env                    # Environment variables (Ignored in Git)
+├── static/
+│   ├── css/
+│   │   └── index.css       # Core styling & Dark Mode palette
+│   └── js/
+│       └── main.js         # Chat logic, API calls, DOM manipulation
+└── templates/
+    └── index.html          # Global markup and Component structure
 ```
 
-**Prompt 2 (Response Generation):**
-```text
-You are a helpful AI chatbot. Respond to the user's message.
+---
 
-Instruction for your response style:
-{tone_instructions_based_on_detected_emotion}
+## 🔮 Future Enhancements
+- **Voice Integrations:** TTS (Text-to-Speech) to hear the empathetic responses aloud.
+- **RAG Implementation:** Allowing users to upload PDF documents to chat directly with their local data files.
+- **Advanced Sentiment Dashboard:** Allowing users to track their emotional trends over time.
 
-User's message: "{text}"
-```
+---
+
+<p align="center">
+  <i>Developed with ❤️ for creating more empathetic human-computer interactions.</i>
+</p>
