@@ -423,7 +423,7 @@ def chat():
         emotion = detect_emotion(user_message)
         yield f"data: {json.dumps({'emotion': emotion})}\n\n"
         
-        tone_instructions = f"The user's detected emotion is '{emotion}'. Adapt your response tone accordingly to match and address this emotion appropriately."
+        tone_instructions = f"The user's detected emotion is '{emotion}'. Adapt your response tone accordingly to match and address this emotion appropriately. Important: Do NOT explicitly output or mention 'User's emotion: {emotion}' in your response text."
 
         prompt_text = f"You are a helpful AI assistant.\nInstruction for your response style based on user emotion: {tone_instructions}\n\n{context_str}\nUser's message: '{user_message}'"
         
