@@ -1201,11 +1201,26 @@ document.addEventListener('DOMContentLoaded', () => {
             row.dataset.originalHtml = contentWrapper.innerHTML;
 
             const contentDiv = row.querySelector('.msg-content');
-            const text = contentDiv.innerText || contentDiv.textContent;
+            // Extract text without image alt text
+            const cloned = contentDiv.cloneNode(true);
+            cloned.querySelectorAll('img').forEach(img => img.remove());
+            const text = (cloned.innerText || cloned.textContent).trim();
+
+            // Check if this message has an attached image
+            const imageUrl = row.dataset.imageUrl || '';
+            let imagePreviewHtml = '';
+            if (imageUrl) {
+                imagePreviewHtml = `
+                    <div class="edit-image-preview">
+                        <img src="${imageUrl}" alt="Attached image" />
+                    </div>
+                `;
+            }
 
             row.classList.add('editing');
             contentWrapper.innerHTML = `
                 <div class="edit-container">
+                    ${imagePreviewHtml}
                     <textarea class="edit-textarea"></textarea>
                     <div class="edit-actions">
                         <button class="edit-cancel-btn">Cancel</button>
