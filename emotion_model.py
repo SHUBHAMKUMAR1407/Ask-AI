@@ -21,6 +21,9 @@ def detect_emotion_local(text):
         response.raise_for_status()
 
         data = response.json()
+        print(payload)
+        print(response)
+        print(data)
         # Support both {"emotion": "..."} and {"label": "..."} response shapes
         emotion = data.get("emotion") or data.get("label") or data.get("prediction") or "neutral"
         return str(emotion)
