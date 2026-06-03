@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const authItems = document.querySelectorAll('.auth-item');
         const sidebar = document.querySelector('.history-sidebar');
         const sidebarProfileBtn = document.getElementById('sidebar-profile-btn');
+        const mobileProfileBtn = document.getElementById('mobile-profile-btn');
         const sidebarAuthBtn = document.getElementById('sidebar-auth-btn');
 
         if (currentUsername) {
@@ -81,10 +82,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 sidebarProfileBtn.style.display = 'flex';
                 sidebarProfileBtn.onclick = () => window.openProfileModal();
             }
+            if (mobileProfileBtn) {
+                mobileProfileBtn.onclick = () => window.openProfileModal();
+            }
             if (sidebarAuthBtn) {
                 sidebarAuthBtn.style.display = 'flex';
                 sidebarAuthBtn.onclick = () => performLogout();
                 sidebarAuthBtn.innerHTML = '<i data-feather="log-out"></i>';
+            }
+            
+            const mobileAuthRowBtn = document.getElementById('mobile-auth-row-btn');
+            if (mobileAuthRowBtn) {
+                mobileAuthRowBtn.innerHTML = '<i data-feather="log-out"></i>';
             }
 
             if (topSigninBtn) topSigninBtn.classList.add('hidden');
@@ -107,6 +116,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sidebarAuthBtn) {
                 sidebarAuthBtn.style.display = 'none';
             }
+            
+            const mobileAuthRowBtn = document.getElementById('mobile-auth-row-btn');
+            if (mobileAuthRowBtn) {
+                mobileAuthRowBtn.innerHTML = '<i data-feather="log-in"></i>';
+            }
 
             if (topSigninBtn) topSigninBtn.classList.remove('hidden');
             authItems.forEach(item => item.classList.add('hidden'));
@@ -121,6 +135,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function resetChatUI(clearUrl = false, skipWelcome = false) {
         currentChatId = null;
         chatContainer.innerHTML = '';
+        
+        // Automatically close the sidebar on mobile when starting a new chat
+        document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
 
         if (!skipWelcome) {
             chatContainer.appendChild(chatWelcome);
@@ -833,6 +850,9 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadChatMessages(chatId) {
         if (!token) return;
 
+        // Automatically close the sidebar on mobile when a chat is selected
+        document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
+
         // Hide welcome screen immediately and show loader
         chatWelcome.style.display = 'none';
         if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
@@ -1337,43 +1357,59 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. New Chat Button (message-square icon)
     const newChatSidebarBtn = document.getElementById('new-chat-sidebar-btn');
-    if (newChatSidebarBtn) {
-        newChatSidebarBtn.addEventListener('click', () => {
-            resetChatUI(true);
-            showToast('New chat started', 'info');
-        });
+    const mobileNewChatRowBtn = document.getElementById('mobile-new-chat-row-btn');
+
+    function handleNewChat() {
+        resetChatUI(true);
+        showToast('New chat started', 'info');
+        const historySidebar = document.querySelector('.history-sidebar');
+        if (historySidebar) historySidebar.classList.remove('mobile-open');
     }
+
+    if (newChatSidebarBtn) newChatSidebarBtn.addEventListener('click', handleNewChat);
+    if (mobileNewChatRowBtn) mobileNewChatRowBtn.addEventListener('click', handleNewChat);
 
     // 2.5. Search Chat Button (search icon)
     const searchChatBtn = document.getElementById('search-chat-btn');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
     const searchBarContainer = document.getElementById('search-bar-container');
     const searchInput = document.getElementById('search-input');
     const searchClearBtn = document.getElementById('search-clear-btn');
 
-    if (searchChatBtn && searchBarContainer && searchInput) {
-        // Toggle search bar visibility
-        searchChatBtn.addEventListener('click', () => {
-            const isHidden = searchBarContainer.classList.contains('hidden');
-            searchBarContainer.classList.toggle('hidden');
-            searchChatBtn.classList.toggle('active', isHidden);
+    function handleSearchClick() {
+        const isHidden = searchBarContainer.classList.contains('hidden');
+        searchBarContainer.classList.toggle('hidden');
+        if (searchChatBtn) searchChatBtn.classList.toggle('active', isHidden);
+        if (mobileSearchBtn) mobileSearchBtn.classList.toggle('active', isHidden);
 
-            if (isHidden) {
-                // Make sure history sidebar is visible
-                const historySidebar = document.querySelector('.history-sidebar');
-                if (historySidebar && historySidebar.style.display === 'none') {
+        if (isHidden) {
+            // Make sure history sidebar is visible
+            const historySidebar = document.querySelector('.history-sidebar');
+            if (historySidebar) {
+                if (historySidebar.style.display === 'none') {
                     historySidebar.style.display = 'flex';
                     if (toggleHistoryBtn) toggleHistoryBtn.classList.add('active');
                 }
-                // Focus the input
-                setTimeout(() => searchInput.focus(), 100);
-                feather.replace();
-            } else {
-                // Clear search when hiding
-                searchInput.value = '';
-                clearSearchFilter();
-                if (searchClearBtn) searchClearBtn.classList.add('hidden');
+                if (window.innerWidth <= 768) {
+                    historySidebar.classList.add('mobile-open');
+                }
             }
-        });
+            // Focus the input
+            setTimeout(() => searchInput.focus(), 100);
+            feather.replace();
+        } else {
+            // Clear search when hiding
+            searchInput.value = '';
+            clearSearchFilter();
+            if (searchClearBtn) searchClearBtn.classList.add('hidden');
+        }
+    }
+
+    if (searchChatBtn && searchBarContainer && searchInput) {
+        searchChatBtn.addEventListener('click', handleSearchClick);
+        if (mobileSearchBtn) mobileSearchBtn.addEventListener('click', handleSearchClick);
+        const mobileSearchRowBtn = document.getElementById('mobile-search-row-btn');
+        if (mobileSearchRowBtn) mobileSearchRowBtn.addEventListener('click', handleSearchClick);
 
         // Real-time filtering
         searchInput.addEventListener('input', () => {
@@ -1431,13 +1467,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Export Chat Button (file-text icon)
     const exportChatBtn = document.getElementById('export-chat-btn');
-    if (exportChatBtn) {
-        exportChatBtn.addEventListener('click', () => {
-            const messages = chatContainer.querySelectorAll('.message-row');
-            if (!messages || messages.length === 0) {
-                showToast('No messages to export', 'warning');
-                return;
-            }
+    const mobileExportRowBtn = document.getElementById('mobile-export-row-btn');
+
+    function handleExportChat() {
+        const messages = chatContainer.querySelectorAll('.message-row');
+        if (!messages || messages.length === 0) {
+            showToast('No messages to export', 'warning');
+            return;
+        }
 
             let exportText = '=== Ask AI - Chat Export ===\n';
             exportText += `Date: ${new Date().toLocaleString()}\n`;
@@ -1468,6 +1505,37 @@ document.addEventListener('DOMContentLoaded', () => {
             URL.revokeObjectURL(url);
 
             showToast('Chat exported successfully!', 'success');
+    }
+
+    if (exportChatBtn) exportChatBtn.addEventListener('click', handleExportChat);
+    if (mobileExportRowBtn) mobileExportRowBtn.addEventListener('click', handleExportChat);
+
+    // Profile and Auth Row Buttons (Mobile)
+    const mobileProfileRowBtn = document.getElementById('mobile-profile-row-btn');
+    if (mobileProfileRowBtn) {
+        mobileProfileRowBtn.addEventListener('click', () => {
+            window.openProfileModal();
+            document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
+        });
+    }
+
+    const mobileLogoutRowBtn = document.getElementById('mobile-logout-row-btn');
+    if (mobileLogoutRowBtn) {
+        mobileLogoutRowBtn.addEventListener('click', () => {
+            if (typeof performLogout === 'function') performLogout();
+            document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
+        });
+    }
+
+    const mobileAuthRowBtn = document.getElementById('mobile-auth-row-btn');
+    if (mobileAuthRowBtn) {
+        mobileAuthRowBtn.addEventListener('click', () => {
+            if (currentUsername) {
+                performLogout();
+            } else {
+                window.openAuthModal();
+            }
+            document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
         });
     }
 

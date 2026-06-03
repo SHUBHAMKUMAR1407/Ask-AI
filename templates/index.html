@@ -76,6 +76,15 @@
                 <button class="collapse-btn"><i data-feather="align-right"></i></button>
             </div>
 
+            <!-- Mobile Actions Row (Only visible on mobile) -->
+            <div class="mobile-actions-row mobile-only-flex">
+                <button class="mobile-action-btn" id="mobile-new-chat-row-btn" title="New Chat"><i data-feather="edit"></i></button>
+                <button class="mobile-action-btn" id="mobile-search-row-btn" title="Search"><i data-feather="search"></i></button>
+                <button class="mobile-action-btn" id="mobile-export-row-btn" title="Export"><i data-feather="file-text"></i></button>
+                <button class="mobile-action-btn auth-item hidden" id="mobile-profile-row-btn" title="Profile"><i data-feather="user"></i></button>
+                <button class="mobile-action-btn auth-item hidden" id="mobile-logout-row-btn" title="Logout"><i data-feather="log-out"></i></button>
+            </div>
+
             <!-- Search Bar -->
             <div class="search-bar-container hidden" id="search-bar-container">
                 <div class="search-bar">
@@ -257,7 +266,7 @@
 
     <!-- Delete Confirmation Modal -->
     <div id="delete-modal" class="auth-modal hidden">
-        <div class="auth-modal-content" style="width: 350px;">
+        <div class="auth-modal-content" style="width: 90%; max-width: 350px;">
             <div class="auth-modal-header" style="margin-bottom: 15px;">
                 <h2>Delete Chat</h2>
                 <button class="close-modal-btn" onclick="closeDeleteModal()"><i data-feather="x"></i></button>
@@ -301,7 +310,7 @@
 
     <!-- Rename Modal -->
     <div id="rename-modal" class="auth-modal hidden">
-        <div class="auth-modal-content" style="width: 380px;">
+        <div class="auth-modal-content" style="width: 90%; max-width: 380px;">
             <div class="auth-modal-header" style="margin-bottom: 15px;">
                 <h2>Rename Chat</h2>
                 <button class="close-modal-btn" onclick="closeRenameModal()"><i data-feather="x"></i></button>
