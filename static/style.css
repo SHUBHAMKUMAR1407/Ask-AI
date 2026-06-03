@@ -22,7 +22,7 @@ body {
     color: var(--text-primary);
     display: flex;
     height: 100vh;
-    height: 100dvh;
+   
     overflow: hidden;
 }
 
@@ -2002,7 +2002,7 @@ body.welcome-active .input-box {
 
     body.welcome-active .input-container {
         position: absolute !important;
-        top: 40% !important;
+        top: 50% !important;
         left: 50% !important;
         transform: translate(-50%, -50%) !important;
         width: 100% !important;
