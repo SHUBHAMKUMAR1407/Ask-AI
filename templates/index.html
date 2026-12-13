@@ -7,12 +7,8 @@
     <title>Ask AI</title>
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='white'/%3E%3Cline x1='16' y1='20' x2='16' y2='40' stroke='%2337474F' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%2337474F'/%3E%3Cline x1='84' y1='20' x2='84' y2='40' stroke='%2337474F' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='84' cy='16' r='6' fill='%2337474F'/%3E%3Cpath d='M12 50 C12 20, 88 20, 88 50 C88 80, 55 80, 40 95 C40 80, 12 80, 12 50 Z' fill='%23CFD8DC'/%3E%3Cpath d='M20 50 C20 20, 80 20, 80 50 C80 80, 20 80, 20 50 Z' fill='%2337474F'/%3E%3Ccircle cx='35' cy='45' r='6' fill='%2303A9F4'/%3E%3Ccircle cx='65' cy='45' r='6' fill='%2303A9F4'/%3E%3Cpath d='M36 58 Q50 80 64 58 Z' fill='%23FFFFFF'/%3E%3Cpath d='M42 65 Q50 76 58 65 Z' fill='%2303A9F4'/%3E%3C/svg%3E">
-    <!-- Inter Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <!-- Feather Icons -->
-    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="{{ url_for('static', filename='feather.min.js') }}"></script>
     <!-- Marked.js and DOMPurify for safe Markdown parsing -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
@@ -24,141 +20,95 @@
     <!-- Main App Layout -->
     <div id="app-container" class="app-container hidden">
 
-        <!-- Icon Sidebar -->
-        <nav class="icon-sidebar">
-            <div class="top-icons">
-                <button class="logo-btn" id="new-chat-btn" title="New Chat">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"
-                        style="width: 32px; height: 32px; margin: 0 auto;">
-                        <line x1="16" y1="20" x2="16" y2="40" stroke="#37474F" stroke-width="4"
-                            stroke-linecap="round" />
-                        <circle cx="16" cy="16" r="6" fill="#37474F" />
-                        <line x1="84" y1="20" x2="84" y2="40" stroke="#37474F" stroke-width="4"
-                            stroke-linecap="round" />
-                        <circle cx="84" cy="16" r="6" fill="#37474F" />
-                        <path d="M12 50 C12 20, 88 20, 88 50 C88 80, 55 80, 40 95 C40 80, 12 80, 12 50 Z"
-                            fill="#CFD8DC" />
-                        <path d="M20 50 C20 20, 80 20, 80 50 C80 80, 20 80, 20 50 Z" fill="#37474F" />
-                        <circle cx="35" cy="45" r="6" fill="#03A9F4" />
-                        <circle cx="65" cy="45" r="6" fill="#03A9F4" />
-                        <path d="M36 58 Q50 80 64 58 Z" fill="#FFFFFF" />
-                        <path d="M42 65 Q50 76 58 65 Z" fill="#03A9F4" />
-                    </svg>
-                </button>
-                <button class="icon-nav-btn" id="new-chat-sidebar-btn" title="New Chat">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="26" height="26" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                        <line x1="12" y1="8" x2="12" y2="14"></line>
-                        <line x1="9" y1="11" x2="15" y2="11"></line>
-                    </svg>
-                </button>
-                <button class="icon-nav-btn" id="search-chat-btn" title="Search Chats"><i
-                        data-feather="search"></i></button>
-                <button class="icon-nav-btn active" id="toggle-history-btn" title="Toggle Chat History"><i
-                        data-feather="users"></i></button>
-                <button class="icon-nav-btn" id="export-chat-btn" title="Export Chat"><i
-                        data-feather="file-text"></i></button>
-                <button class="icon-nav-btn" id="sidebar-profile-btn"><i data-feather="user"></i></button>
-            </div>
-
-            <div class="bottom-icons">
-                <button class="icon-nav-btn" id="sidebar-auth-btn">
-                    <i data-feather="log-in"></i>
-                </button>
-            </div>
-        </nav>
-
-        <!-- History Sidebar -->
-        <aside class="history-sidebar">
+        <aside class="history-sidebar" id="chat-sidebar" aria-label="Chat sidebar">
             <div class="history-header">
-                <h2>Ask AI</h2>
-                <button class="collapse-btn"><i data-feather="align-right"></i></button>
+                <button class="brand" id="new-chat-btn" type="button" aria-label="Ask AI home">
+                    <img class="brand-icon" src="{{ url_for('static', filename='robot-mark.svg') }}" alt="">
+                    <span>Ask AI</span>
+                </button>
+                <button class="icon-btn collapse-btn" id="toggle-history-btn" type="button" aria-label="Close sidebar">
+                    <i data-feather="sidebar"></i>
+                </button>
             </div>
 
-            <!-- Mobile Actions Row (Only visible on mobile) -->
-            <div class="mobile-actions-row mobile-only-flex">
-                <button class="mobile-action-btn" id="mobile-new-chat-row-btn" title="New Chat"><i data-feather="edit"></i></button>
-                <button class="mobile-action-btn" id="mobile-search-row-btn" title="Search"><i data-feather="search"></i></button>
-                <button class="mobile-action-btn" id="mobile-export-row-btn" title="Export"><i data-feather="file-text"></i></button>
-                <button class="mobile-action-btn auth-item hidden" id="mobile-profile-row-btn" title="Profile"><i data-feather="user"></i></button>
-                <button class="mobile-action-btn auth-item hidden" id="mobile-logout-row-btn" title="Logout"><i data-feather="log-out"></i></button>
+            <div class="search-bar">
+                <i data-feather="search"></i>
+                <input type="search" id="search-input" name="chat-history-filter" aria-label="Search chats"
+                    placeholder="Search" autocomplete="off" readonly>
+                <button class="icon-btn search-clear-btn hidden" id="search-clear-btn" type="button" aria-label="Clear search">
+                    <i data-feather="x"></i>
+                </button>
             </div>
 
-            <!-- Search Bar -->
-            <div class="search-bar-container hidden" id="search-bar-container">
-                <div class="search-bar">
-                    <i data-feather="search" class="search-bar-icon"></i>
-                    <input type="text" id="search-input" placeholder="Search chats..." autocomplete="off">
-                    <button class="search-clear-btn hidden" id="search-clear-btn"><i data-feather="x"></i></button>
+            <nav class="sidebar-nav" aria-label="Main menu">
+                <h2 class="section-label">Main menu</h2>
+                <button class="nav-item new-chat" id="new-chat-sidebar-btn" type="button"><i data-feather="plus"></i> New Chat</button>
+                <button class="nav-item" type="button" aria-disabled="true" title="Projects are unavailable"><i data-feather="folder"></i> Projects</button>
+                <button class="nav-item" type="button" aria-disabled="true" title="Projects are unavailable"><i data-feather="plus"></i> New Project</button>
+                <button class="nav-item" type="button" aria-disabled="true" title="Knowledge is unavailable"><i data-feather="book-open"></i> Knowledge</button>
+                <button class="nav-item" type="button" aria-disabled="true" title="Sheets are unavailable"><i data-feather="grid"></i> Sheets</button>
+                <div class="popover" id="settings-popover">
+                    <button class="nav-item" id="settings-btn" type="button" aria-controls="settings-options" aria-expanded="false"><i data-feather="settings"></i> Settings</button>
+                    <div class="option-panel sidebar-options hidden" id="settings-options">
+                        <button class="menu-option" id="export-chat-btn" type="button"><i data-feather="download"></i> Export chat</button>
+                        <button class="menu-option auth-item hidden" id="header-share-btn" type="button"><i data-feather="share"></i> Share chat</button>
+                        <button class="menu-option auth-item hidden" id="header-refresh-btn" type="button"><i data-feather="refresh-cw"></i> Refresh chat</button>
+                    </div>
                 </div>
-            </div>
+            </nav>
 
-            <div class="history-list" id="history-list">
-                <div class="history-label">Chat History</div>
-                <!-- Chat history items appended here -->
-            </div>
+            <section class="history-section" aria-labelledby="history-heading">
+                <h2 class="section-label" id="history-heading">Chat history</h2>
+                <div class="history-list" id="history-list"></div>
+            </section>
 
-            <!-- Hidden UI elements to keep JS from breaking -->
-            <div class="user-menu hidden" id="user-menu">
-                <div class="user-avatar" id="avatar-initial">G</div>
-                <div class="user-info">
-                    <span class="user-name" id="profile-name">Guest</span>
-                    <span class="user-tier" id="profile-action-text"></span>
+            <div class="account-footer popover" id="account-popover">
+                <button class="user-menu" id="user-menu" type="button" aria-controls="account-options" aria-expanded="false">
+                    <span class="user-avatar" id="avatar-initial">G</span>
+                    <span class="user-info">
+                        <span class="user-name" id="profile-name">Guest</span>
+                        <span class="user-tier" id="profile-action-text">Sign in</span>
+                    </span>
+                    <i data-feather="chevron-down" class="account-chevron"></i>
+                </button>
+                <div class="option-panel account-options hidden" id="account-options">
+                    <button class="menu-option" id="sidebar-signin-btn" type="button"><i data-feather="log-in"></i> Sign in</button>
+                    <button class="menu-option auth-item hidden" id="sidebar-profile-btn" type="button"><i data-feather="user"></i> Edit profile</button>
+                    <button class="menu-option auth-item hidden" id="sidebar-auth-btn" type="button"><i data-feather="log-out"></i> Sign out</button>
                 </div>
             </div>
         </aside>
+        <button class="sidebar-backdrop" id="sidebar-backdrop" tabindex="-1" aria-label="Close sidebar"></button>
 
-        <!-- Main Chat Area -->
         <main class="main-content">
             <header class="top-header">
-                <button class="hamburger-btn" id="mobile-menu-btn"
-                    style="background:transparent; border:none; color:var(--text-primary); cursor:pointer; margin-right:15px; display:none;">
-                    <i data-feather="menu"></i>
+                <button class="icon-btn sidebar-open-btn" id="mobile-menu-btn" type="button" aria-label="Open sidebar" aria-controls="chat-sidebar" aria-expanded="false">
+                    <i data-feather="sidebar"></i>
                 </button>
-                <button class="model-select">Ask AI</button>
-                <div class="header-actions" id="header-actions">
-                    <button id="top-signin-btn" class="sign-in-btn hidden" onclick="openAuthModal()">Sign in</button>
-                    <button class="icon-btn auth-item hidden" id="header-share-btn" title="Share Chat"><i
-                            data-feather="user-plus"></i></button>
-                    <button class="icon-btn auth-item hidden" id="header-refresh-btn" title="Refresh Chat"><i
-                            data-feather="refresh-cw"></i></button>
-                </div>
+                <span class="model-label">Gemini 2.5 Flash</span>
             </header>
 
-            <!-- Chat Messages Container -->
-            <div class="chat-container" id="chat-container">
-                <div class="chat-welcome" id="chat-welcome">
-                    <h1>How are you feeling today?</h1>
-                </div>
-                <!-- Messages appended here -->
-            </div>
+            <div class="chat-container" id="chat-container" role="log" aria-label="Conversation"></div>
 
-            <!-- Input Area -->
             <div class="input-container">
                 <div class="input-box">
                     <div id="image-preview-container" class="image-preview-container hidden">
                         <div class="preview-img-wrapper">
-                            <img id="image-preview-img" src="" alt="Preview">
-                            <button id="remove-image-btn" class="remove-image-btn"><i data-feather="x"></i></button>
+                            <img id="image-preview-img" alt="Attachment preview">
+                            <button id="remove-image-btn" class="remove-image-btn" type="button" aria-label="Remove image"><i data-feather="x"></i></button>
                         </div>
                     </div>
+                    <input type="file" id="image-upload" accept="image/*" hidden>
+                    <textarea id="user-input" aria-label="Message" placeholder="Ask anything..." rows="1"
+                        writingsuggestions="false"></textarea>
                     <div class="input-row">
-                        <input type="file" id="image-upload" accept="image/*" style="display: none;" />
-                        <button class="attach-btn" id="attach-btn"><i data-feather="plus"></i></button>
-                        <textarea id="user-input" placeholder="Type a message..." rows="1"></textarea>
+                        <button class="attach-btn" id="attach-btn" type="button" aria-label="Attach image"><i data-feather="plus"></i></button>
                         <div class="input-actions">
-                            <button class="mic-btn"><i data-feather="mic"></i></button>
-                            <button id="send-btn" class="send-btn" disabled>
-                                <div class="sound-wave-icon">Send</div>
-                            </button>
+                            <button class="mic-btn" id="mic-btn" type="button" aria-label="Voice input" aria-pressed="false"><i data-feather="mic"></i><span>Voice</span></button>
+                            <button id="send-btn" class="send-btn" type="button" aria-label="Send message" disabled><i data-feather="send"></i></button>
                         </div>
                     </div>
                 </div>
-                <!-- Suggestion Pills -->
-                <div class="prompt-suggestions" id="prompt-suggestions">
-                </div>
-
             </div>
         </main>
     </div>
@@ -246,12 +196,12 @@
             <!-- Form -->
             <div class="profile-form-section" id="profile-form">
                 <div class="profile-input-group">
-                    <label class="profile-input-label">Display name</label>
+                    <label class="profile-input-label" for="profile-fullname">Display name</label>
                     <input type="text" id="profile-fullname" class="profile-input" placeholder="Full Name"
                         autocomplete="off">
                 </div>
                 <div class="profile-input-group">
-                    <label class="profile-input-label">Username</label>
+                    <label class="profile-input-label" for="profile-email">Username</label>
                     <input type="text" id="profile-email" class="profile-input" disabled>
                 </div>
             </div>
@@ -284,25 +234,25 @@
     </div>
 
     <!-- Chat Context Menu -->
-    <div id="chat-context-menu" class="chat-context-menu hidden">
-        <button class="ctx-menu-item" data-action="share">
+    <div id="chat-context-menu" class="option-panel chat-context-menu hidden">
+        <button class="menu-option ctx-menu-item" data-action="share">
             <i data-feather="share"></i>
             <span>Share</span>
         </button>
-        <button class="ctx-menu-item" data-action="rename">
+        <button class="menu-option ctx-menu-item" data-action="rename">
             <i data-feather="edit-2"></i>
             <span>Rename</span>
         </button>
-        <button class="ctx-menu-item" data-action="pin">
+        <button class="menu-option ctx-menu-item" data-action="pin">
             <i data-feather="bookmark"></i>
             <span>Pin chat</span>
         </button>
-        <button class="ctx-menu-item" data-action="archive">
+        <button class="menu-option ctx-menu-item" data-action="archive">
             <i data-feather="archive"></i>
             <span>Archive</span>
         </button>
         <div class="ctx-menu-divider"></div>
-        <button class="ctx-menu-item ctx-menu-danger" data-action="delete">
+        <button class="menu-option ctx-menu-item ctx-menu-danger" data-action="delete">
             <i data-feather="trash-2"></i>
             <span>Delete</span>
         </button>

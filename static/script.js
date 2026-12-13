@@ -24,15 +24,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // App Elements
     const appContainer = document.getElementById('app-container');
     const chatContainer = document.getElementById('chat-container');
-    const chatWelcome = document.getElementById('chat-welcome');
     const historyList = document.getElementById('history-list');
     const userInput = document.getElementById('user-input');
     const sendBtn = document.getElementById('send-btn');
     const newChatBtn = document.getElementById('new-chat-btn');
-    const logoutBtn = document.getElementById('logout-btn');
+    const historySidebar = document.getElementById('chat-sidebar');
     const profileName = document.getElementById('profile-name');
     const avatarInitial = document.getElementById('avatar-initial');
-    const userMenu = document.getElementById('user-menu');
+    const searchInput = document.getElementById('search-input');
+    const searchClearBtn = document.getElementById('search-clear-btn');
 
     // State
     let isLoginMode = true;
@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let token = localStorage.getItem('token');
     let currentUsername = localStorage.getItem('username');
     let currentChatId = null;
-
+    let sidebarChats = [];
     // --- INITIALIZATION ---
     function init() {
         const urlParams = new URLSearchParams(window.location.search);
@@ -57,112 +57,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function updateAccount() {
+        const name = currentUsername || 'Guest';
+        profileName.textContent = name;
+        avatarInitial.textContent = name.trim().split(/\s+/).slice(0, 2)
+            .map(part => part.charAt(0).toUpperCase()).join('');
+        document.getElementById('profile-action-text').textContent = currentUsername ? 'Free Plan' : 'Sign in';
+    }
+
     function showApp(skipWelcome = false) {
         appContainer.classList.remove('hidden');
-
-        const topSigninBtn = document.getElementById('top-signin-btn');
-        const authItems = document.querySelectorAll('.auth-item');
-        const sidebar = document.querySelector('.history-sidebar');
-        const sidebarProfileBtn = document.getElementById('sidebar-profile-btn');
-        const mobileProfileBtn = document.getElementById('mobile-profile-btn');
-        const sidebarAuthBtn = document.getElementById('sidebar-auth-btn');
-
-        if (currentUsername) {
-            userMenu.style.cursor = 'pointer';
-            userMenu.onclick = () => window.openProfileModal();
-
-            profileName.textContent = currentUsername.toUpperCase();
-            avatarInitial.textContent = currentUsername.charAt(0).toUpperCase();
-
-            const profileAction = document.getElementById('profile-action-text');
-            profileAction.textContent = ''; // Hide "Profile" text
-            profileAction.onclick = null;
-
-            if (sidebarProfileBtn) {
-                sidebarProfileBtn.style.display = 'flex';
-                sidebarProfileBtn.onclick = () => window.openProfileModal();
-            }
-            if (mobileProfileBtn) {
-                mobileProfileBtn.onclick = () => window.openProfileModal();
-            }
-            if (sidebarAuthBtn) {
-                sidebarAuthBtn.style.display = 'flex';
-                sidebarAuthBtn.onclick = () => performLogout();
-                sidebarAuthBtn.innerHTML = '<i data-feather="log-out"></i>';
-            }
-            
-            const mobileAuthRowBtn = document.getElementById('mobile-auth-row-btn');
-            if (mobileAuthRowBtn) {
-                mobileAuthRowBtn.innerHTML = '<i data-feather="log-out"></i>';
-            }
-
-            if (topSigninBtn) topSigninBtn.classList.add('hidden');
-            authItems.forEach(item => item.classList.remove('hidden'));
-            if (sidebar) sidebar.style.display = 'flex';
-        } else {
-            userMenu.style.cursor = 'default';
-            userMenu.onclick = null;
-
-            profileName.textContent = 'Guest';
-            avatarInitial.textContent = 'G';
-            const profileAction = document.getElementById('profile-action-text');
-            profileAction.textContent = 'Sign up or Log in';
-            profileAction.style.cursor = 'pointer';
-            profileAction.onclick = () => window.openAuthModal();
-
-            if (sidebarProfileBtn) {
-                sidebarProfileBtn.style.display = 'none';
-            }
-            if (sidebarAuthBtn) {
-                sidebarAuthBtn.style.display = 'none';
-            }
-            
-            const mobileAuthRowBtn = document.getElementById('mobile-auth-row-btn');
-            if (mobileAuthRowBtn) {
-                mobileAuthRowBtn.innerHTML = '<i data-feather="log-in"></i>';
-            }
-
-            if (topSigninBtn) topSigninBtn.classList.remove('hidden');
-            authItems.forEach(item => item.classList.add('hidden'));
-            if (sidebar) sidebar.style.display = 'none';
-        }
-        resetChatUI(false, skipWelcome);
-        if (typeof feather !== 'undefined') {
-            feather.replace();
-        }
+        updateAccount();
+        document.querySelectorAll('.auth-item').forEach(item => item.classList.toggle('hidden', !token));
+        document.getElementById('sidebar-signin-btn').classList.toggle('hidden', !!token);
+        renderSidebarHistory([]);
+        resetChatUI(false, skipWelcome && !!token);
+        window.feather?.replace();
     }
 
     function resetChatUI(clearUrl = false, skipWelcome = false) {
         currentChatId = null;
-        chatContainer.innerHTML = '';
-        
-        // Automatically close the sidebar on mobile when starting a new chat
-        document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
+        chatContainer.replaceChildren();
+        setSidebar(false, true);
+        document.body.classList.toggle('welcome-active', !skipWelcome);
 
-        if (!skipWelcome) {
-            chatContainer.appendChild(chatWelcome);
-            chatWelcome.style.display = 'flex';
-            document.body.classList.add('welcome-active');
-            if (document.getElementById('prompt-suggestions')) {
-                document.getElementById('prompt-suggestions').style.display = 'flex';
-            }
-        } else {
-            document.body.classList.remove('welcome-active');
-            // Show loader if we are skipping welcome (means we are about to load a chat)
-            chatWelcome.style.display = 'none';
-            if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
-            chatContainer.innerHTML = '<div class="chat-loader"><i data-feather="loader" class="spin"></i></div>';
-            feather.replace();
-        }
-
+        if (skipWelcome) showChatLoader();
         document.querySelectorAll('.history-btn').forEach(btn => btn.classList.remove('active'));
 
         if (clearUrl) {
-            // Remove chat from URL without reloading
             const url = new URL(window.location);
             url.searchParams.delete('chat');
             window.history.pushState({}, '', url);
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            document.getElementById('remove-image-btn').click();
         }
+    }
+
+    function showChatLoader() {
+        chatContainer.innerHTML = '<div class="chat-loader" role="status" aria-label="Loading chat"><i data-feather="loader" class="spin"></i></div>';
+        window.feather?.replace();
     }
 
     function scrollToBottom() {
@@ -189,16 +123,9 @@ document.addEventListener('DOMContentLoaded', () => {
         profileErrorMsg.classList.add('hidden');
         profileSuccessMsg.classList.add('hidden');
 
-        // Set avatar initials
         const profileAvatarInitials = document.getElementById('profile-avatar-initials');
         const profileAvatarImg = document.getElementById('profile-avatar-img');
-        if (profileAvatarInitials && currentUsername) {
-            const names = currentUsername.trim().split(/\s+/);
-            const initials = names.length >= 2
-                ? (names[0][0] + names[names.length - 1][0]).toUpperCase()
-                : currentUsername.substring(0, 2).toUpperCase();
-            profileAvatarInitials.textContent = initials;
-        }
+        updateProfileInitials(currentUsername);
 
         try {
             const res = await fetch('/api/user/profile', {
@@ -208,15 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await res.json();
                 profileEmailInput.value = data.username;
                 profileFullNameInput.value = data.full_name;
-
-                // Update initials from fetched data
-                if (profileAvatarInitials && data.full_name) {
-                    const names = data.full_name.trim().split(/\s+/);
-                    const initials = names.length >= 2
-                        ? (names[0][0] + names[names.length - 1][0]).toUpperCase()
-                        : data.full_name.substring(0, 2).toUpperCase();
-                    profileAvatarInitials.textContent = initials;
-                }
+                updateProfileInitials(data.full_name);
 
                 // Show saved profile picture
                 const deleteBtn = document.getElementById('profile-avatar-delete');
@@ -233,6 +152,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         } catch (e) { console.error("Could not fetch profile", e); }
+    }
+
+    function updateProfileInitials(name) {
+        if (!name?.trim()) return;
+        const parts = name.trim().split(/\s+/);
+        const initials = parts.length >= 2 ? parts[0][0] + parts.at(-1)[0] : parts[0].slice(0, 2);
+        document.getElementById('profile-avatar-initials').textContent = initials.toUpperCase();
     }
 
     window.closeProfileModal = function () {
@@ -319,7 +245,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (profileSaveBtn) {
         profileSaveBtn.addEventListener('click', async () => {
             const fullName = profileFullNameInput.value.trim();
-
             profileErrorMsg.classList.add('hidden');
             profileSuccessMsg.classList.add('hidden');
 
@@ -345,11 +270,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     profileSuccessMsg.textContent = "Profile saved successfully!";
                     profileSuccessMsg.classList.remove('hidden');
 
-                    // Update Sidebar Nav
                     currentUsername = data.full_name || profileEmailInput.value;
                     localStorage.setItem('username', currentUsername);
-                    profileName.textContent = currentUsername.toUpperCase();
-                    avatarInitial.textContent = currentUsername.charAt(0).toUpperCase();
+                    updateAccount();
 
                     // Save profile picture URL
                     if (data.profile_picture) {
@@ -530,9 +453,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await fetch('/api/chats', {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            if (res.status === 401) { logoutBtn.click(); return; }
+            if (res.status === 401) { performLogout(); return; }
             if (res.ok) {
                 const chats = await res.json();
+                sidebarChats = chats;
                 renderSidebarHistory(chats);
             }
         } catch (e) { console.error("History fetch error", e); }
@@ -551,39 +475,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSidebarHistory(chats) {
         const pinnedIds = getPinnedChats();
+        const query = searchInput.value.trim().toLowerCase();
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(today.getDate() - 1);
+        const groups = new Map([['Pinned', []], ['Today', []], ['Yesterday', []], ['Earlier', []]]);
 
-        // Separate pinned and unpinned
-        const pinned = chats.filter(c => pinnedIds.includes(c._id));
-        const unpinned = chats.filter(c => !pinnedIds.includes(c._id));
-
-        historyList.innerHTML = '';
-
-        if (pinned.length > 0) {
-            const pinnedLabel = document.createElement('div');
-            pinnedLabel.className = 'history-label';
-            pinnedLabel.textContent = '📌 Pinned';
-            historyList.appendChild(pinnedLabel);
-
-            pinned.forEach(chat => historyList.appendChild(createHistoryItem(chat, true)));
+        for (const chat of chats) {
+            if (!(chat.title || 'New Chat').toLowerCase().includes(query)) continue;
+            const updated = new Date(chat.updated_at || chat.created_at);
+            let label = 'Earlier';
+            if (pinnedIds.includes(chat._id)) label = 'Pinned';
+            else if (updated.toDateString() === today.toDateString()) label = 'Today';
+            else if (updated.toDateString() === yesterday.toDateString()) label = 'Yesterday';
+            groups.get(label).push(chat);
         }
 
-        const unpinnedLabel = document.createElement('div');
-        unpinnedLabel.className = 'history-label';
-        unpinnedLabel.textContent = 'Your chats';
-        historyList.appendChild(unpinnedLabel);
+        historyList.replaceChildren();
+        for (const [label, items] of groups) {
+            if (!items.length) continue;
+            const group = document.createElement('div');
+            group.className = 'history-group';
+            const heading = document.createElement('h3');
+            heading.textContent = label;
+            group.append(heading, ...items.map(chat => createHistoryItem(chat)));
+            historyList.append(group);
+        }
 
-        unpinned.forEach(chat => historyList.appendChild(createHistoryItem(chat, false)));
+        if (!historyList.hasChildNodes()) {
+            const empty = document.createElement('p');
+            empty.className = 'history-empty';
+            empty.textContent = query ? 'No matching chats' : token ? 'No chats yet' : 'Sign in to save chats';
+            historyList.append(empty);
+        }
     }
 
-    function createHistoryItem(chat, isPinned) {
+    function createHistoryItem(chat) {
         const container = document.createElement('div');
         container.className = 'history-item-container';
 
         const btn = document.createElement('button');
         btn.className = 'history-btn';
-        if (isPinned) btn.classList.add('pinned');
         if (chat._id === currentChatId) btn.classList.add('active');
-        btn.textContent = chat.title;
+        btn.textContent = chat.title || 'New Chat';
         btn.addEventListener('click', () => loadChatMessages(chat._id));
 
         const moreBtn = document.createElement('button');
@@ -624,23 +558,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Position
         contextMenu.classList.remove('hidden');
-        feather.replace();
+        window.feather?.replace();
 
         const rect = btnEl.getBoundingClientRect();
         let top = rect.bottom + 4;
         let left = rect.left;
 
         // Make sure it doesn't go off screen
-        const menuRect = contextMenu.getBoundingClientRect();
-        if (top + menuRect.height > window.innerHeight - 10) {
-            top = rect.top - menuRect.height - 4;
+        const menuHeight = contextMenu.offsetHeight;
+        const menuWidth = contextMenu.offsetWidth;
+        if (top + menuHeight > window.innerHeight - 10) {
+            top = rect.top - menuHeight - 4;
         }
-        if (left + menuRect.width > window.innerWidth - 10) {
-            left = window.innerWidth - menuRect.width - 10;
+        if (left + menuWidth > window.innerWidth - 10) {
+            left = window.innerWidth - menuWidth - 10;
         }
 
-        contextMenu.style.top = top + 'px';
-        contextMenu.style.left = left + 'px';
+        contextMenu.style.top = Math.max(10, top) + 'px';
+        contextMenu.style.left = Math.max(10, left) + 'px';
     }
 
     function closeContextMenu() {
@@ -716,7 +651,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const renameInput = document.getElementById('rename-input');
         renameInput.value = currentTitle;
         renameModal.classList.remove('hidden');
-        feather.replace();
+        window.feather?.replace();
         setTimeout(() => {
             renameInput.focus();
             renameInput.select();
@@ -850,14 +785,9 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadChatMessages(chatId) {
         if (!token) return;
 
-        // Automatically close the sidebar on mobile when a chat is selected
-        document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
-
-        // Hide welcome screen immediately and show loader
-        chatWelcome.style.display = 'none';
-        if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
-        chatContainer.innerHTML = '<div class="chat-loader"><i data-feather="loader" class="spin"></i></div>';
-        feather.replace();
+        setSidebar(false, true);
+        document.body.classList.remove('welcome-active');
+        showChatLoader();
 
         try {
             const res = await fetch(`/api/chats/${chatId}/messages`, {
@@ -874,16 +804,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.history.pushState({}, '', url);
 
                 chatContainer.innerHTML = '';
-                if (messages.length === 0) {
-                    chatContainer.appendChild(chatWelcome);
-                    chatWelcome.style.display = 'flex';
-                    document.body.classList.add('welcome-active');
-                    if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'flex';
-                } else {
-                    document.body.classList.remove('welcome-active');
-                    messages.forEach(msg => {
-                        appendMessageToUI(msg.content, msg.role, msg.emotion, msg._id, msg.image_url);
-                    });
+                document.body.classList.toggle('welcome-active', messages.length === 0);
+                for (const msg of messages) {
+                    appendMessageToUI(msg.content, msg.role, msg.emotion, msg._id, msg.image_url);
                 }
             }
         } catch (e) { console.error("Load messages error", e); }
@@ -894,7 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
     userInput.addEventListener('input', function () {
         this.style.height = 'auto';
         this.style.height = (this.scrollHeight) + 'px';
-        if (this.value.trim()) {
+        if (this.value.trim() || imageUpload.files.length) {
             sendBtn.removeAttribute('disabled');
         } else {
             sendBtn.setAttribute('disabled', 'true');
@@ -902,7 +825,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     userInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
             e.preventDefault();
             sendBtn.click();
         }
@@ -977,7 +900,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let uploadedImageUrl = window._pendingEditImageUrl || null;
         window._pendingEditImageUrl = null;
         if (file) {
-            sendBtn.querySelector('.sound-wave-icon').innerText = 'Uploading...';
+            sendBtn.setAttribute('aria-label', 'Uploading image');
             const formData = new FormData();
             formData.append('image', file);
 
@@ -994,14 +917,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     showToast('Failed to upload image', 'error');
                     sendBtn.removeAttribute('disabled');
-                    sendBtn.querySelector('.sound-wave-icon').innerText = 'Send';
+                    sendBtn.setAttribute('aria-label', 'Send message');
                     return;
                 }
             } catch (err) {
                 console.error(err);
                 showToast('Upload error', 'error');
                 sendBtn.removeAttribute('disabled');
-                sendBtn.querySelector('.sound-wave-icon').innerText = 'Send';
+                sendBtn.setAttribute('aria-label', 'Send message');
                 return;
             }
         }
@@ -1009,11 +932,11 @@ document.addEventListener('DOMContentLoaded', () => {
         imageUpload.value = '';
         imagePreviewContainer.classList.add('hidden');
         imagePreviewImg.src = '';
-        sendBtn.querySelector('.sound-wave-icon').innerText = 'Send';
+        sendBtn.setAttribute('aria-label', 'Send message');
 
-        chatWelcome.style.display = 'none';
         document.body.classList.remove('welcome-active');
-        if (document.getElementById('prompt-suggestions')) document.getElementById('prompt-suggestions').style.display = 'none';
+
+        closePopover();
 
         // Append User Msg
         const userRow = appendMessageToUI(text, 'user', null, null, uploadedImageUrl);
@@ -1040,6 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (res.status === 401 && token) { performLogout(); return; }
+            if (!res.ok || !res.body) throw new Error(`Chat request failed (${res.status})`);
 
             // Read the stream
             const reader = res.body.getReader();
@@ -1069,7 +993,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             // Accumulate raw text
                             fullGeneratedText += data.text;
                             // Parse the entire accumulated text into HTML formatting
-                            botMsgContent.innerHTML = DOMPurify.sanitize(marked.parse(fullGeneratedText, { breaks: true, gfm: true }));
+                            botMsgContent.innerHTML = renderMarkdown(fullGeneratedText);
                             scrollToBottom();
                         }
                         if (data.chat_id && !currentChatId) {
@@ -1090,6 +1014,13 @@ document.addEventListener('DOMContentLoaded', () => {
             botMsgContent.innerHTML = "Network error while streaming response.";
         }
     });
+
+    function renderMarkdown(text) {
+        if (window.DOMPurify && window.marked) {
+            return DOMPurify.sanitize(marked.parse(text, { breaks: true, gfm: true }));
+        }
+        return escapeHTML(text).replace(/\n/g, '<br>');
+    }
 
     // Render Helpers
     function appendEmptyBotMessage() {
@@ -1139,7 +1070,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Only parse Markdown for bot, keep user text raw
         let contentHtml = role === 'bot'
-            ? DOMPurify.sanitize(marked.parse(text, { breaks: true, gfm: true }))
+            ? renderMarkdown(text)
             : escapeHTML(text).replace(/\n/g, '<br>');
 
         let avatarHtml = '';
@@ -1338,136 +1269,146 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3000);
     }
 
-    // --- SIDEBAR ICON BUTTONS FUNCTIONALITY ---
+    const sidebarToggle = document.getElementById('mobile-menu-btn');
+    const sidebarClose = document.getElementById('toggle-history-btn');
+    const mobileSidebar = window.matchMedia('(max-width: 768px)');
 
-    // 1. Toggle History Sidebar Button (users icon)
-    const toggleHistoryBtn = document.getElementById('toggle-history-btn');
-    if (toggleHistoryBtn) {
-        toggleHistoryBtn.addEventListener('click', () => {
-            const historySidebar = document.querySelector('.history-sidebar');
-            if (!historySidebar) return;
-
-            const isVisible = historySidebar.style.display !== 'none';
-            historySidebar.style.display = isVisible ? 'none' : 'flex';
-            toggleHistoryBtn.classList.toggle('active', !isVisible);
-
-            showToast(isVisible ? 'Chat history hidden' : 'Chat history shown', 'info');
-        });
-    }
-
-    // 2. New Chat Button (message-square icon)
-    const newChatSidebarBtn = document.getElementById('new-chat-sidebar-btn');
-    const mobileNewChatRowBtn = document.getElementById('mobile-new-chat-row-btn');
-
-    function handleNewChat() {
-        resetChatUI(true);
-        showToast('New chat started', 'info');
-        const historySidebar = document.querySelector('.history-sidebar');
-        if (historySidebar) historySidebar.classList.remove('mobile-open');
-    }
-
-    if (newChatSidebarBtn) newChatSidebarBtn.addEventListener('click', handleNewChat);
-    if (mobileNewChatRowBtn) mobileNewChatRowBtn.addEventListener('click', handleNewChat);
-
-    // 2.5. Search Chat Button (search icon)
-    const searchChatBtn = document.getElementById('search-chat-btn');
-    const mobileSearchBtn = document.getElementById('mobile-search-btn');
-    const searchBarContainer = document.getElementById('search-bar-container');
-    const searchInput = document.getElementById('search-input');
-    const searchClearBtn = document.getElementById('search-clear-btn');
-
-    function handleSearchClick() {
-        const isHidden = searchBarContainer.classList.contains('hidden');
-        searchBarContainer.classList.toggle('hidden');
-        if (searchChatBtn) searchChatBtn.classList.toggle('active', isHidden);
-        if (mobileSearchBtn) mobileSearchBtn.classList.toggle('active', isHidden);
-
-        if (isHidden) {
-            // Make sure history sidebar is visible
-            const historySidebar = document.querySelector('.history-sidebar');
-            if (historySidebar) {
-                if (historySidebar.style.display === 'none') {
-                    historySidebar.style.display = 'flex';
-                    if (toggleHistoryBtn) toggleHistoryBtn.classList.add('active');
-                }
-                if (window.innerWidth <= 768) {
-                    historySidebar.classList.add('mobile-open');
-                }
-            }
-            // Focus the input
-            setTimeout(() => searchInput.focus(), 100);
-            feather.replace();
+    function setSidebar(open, mobileOnly = false) {
+        if (mobileOnly || mobileSidebar.matches) {
+            historySidebar.classList.toggle('mobile-open', open);
+            appContainer.classList.toggle('sidebar-mobile-open', open);
         } else {
-            // Clear search when hiding
-            searchInput.value = '';
-            clearSearchFilter();
-            if (searchClearBtn) searchClearBtn.classList.add('hidden');
+            appContainer.classList.toggle('sidebar-collapsed', !open);
         }
+        sidebarToggle.setAttribute('aria-expanded', mobileSidebar.matches
+            ? String(historySidebar.classList.contains('mobile-open'))
+            : String(!appContainer.classList.contains('sidebar-collapsed')));
     }
 
-    if (searchChatBtn && searchBarContainer && searchInput) {
-        searchChatBtn.addEventListener('click', handleSearchClick);
-        if (mobileSearchBtn) mobileSearchBtn.addEventListener('click', handleSearchClick);
-        const mobileSearchRowBtn = document.getElementById('mobile-search-row-btn');
-        if (mobileSearchRowBtn) mobileSearchRowBtn.addEventListener('click', handleSearchClick);
+    function closeSidebar() {
+        setSidebar(false);
+        sidebarToggle.focus();
+    }
 
-        // Real-time filtering
-        searchInput.addEventListener('input', () => {
-            const query = searchInput.value.trim().toLowerCase();
+    sidebarToggle.addEventListener('click', () => {
+        setSidebar(true);
+        sidebarClose.focus();
+    });
+    sidebarClose.addEventListener('click', closeSidebar);
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+    mobileSidebar.addEventListener('change', () => setSidebar(false, true));
 
-            // Show/hide clear button
-            if (searchClearBtn) {
-                searchClearBtn.classList.toggle('hidden', query.length === 0);
-            }
+    document.getElementById('new-chat-sidebar-btn').addEventListener('click', () => {
+        resetChatUI(true);
+        userInput.focus();
+    });
 
-            if (!query) {
-                clearSearchFilter();
-                return;
-            }
+    function updateSearch() {
+        searchClearBtn.classList.toggle('hidden', !searchInput.value);
+        renderSidebarHistory(sidebarChats);
+    }
 
-            // Filter the history items
-            const historyItems = historyList.querySelectorAll('.history-item-container');
-            let matchCount = 0;
-            historyItems.forEach(item => {
-                const btn = item.querySelector('.history-btn');
-                if (!btn) return;
-                const title = btn.textContent.toLowerCase();
-                const matches = title.includes(query);
-                item.classList.toggle('search-hidden', !matches);
-                if (matches) matchCount++;
-            });
+    // Keep the search field out of browser autofill until the user focuses it.
+    searchInput.value = '';
+    window.addEventListener('pageshow', () => {
+        searchInput.value = '';
+        searchInput.readOnly = document.activeElement !== searchInput;
+        updateSearch();
+    });
+    for (const eventName of ['pointerdown', 'focus']) {
+        searchInput.addEventListener(eventName, () => { searchInput.readOnly = false; });
+    }
+    searchInput.addEventListener('blur', () => { searchInput.readOnly = true; });
+    searchInput.addEventListener('input', updateSearch);
+    searchInput.addEventListener('search', updateSearch);
+    searchClearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        updateSearch();
+        searchInput.focus();
+    });
+
+    let activePopover;
+    function closePopover(restoreFocus = false) {
+        if (!activePopover) return;
+        const { trigger, panel } = activePopover;
+        panel.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+        activePopover = null;
+        if (restoreFocus) trigger.focus();
+    }
+
+    for (const popover of document.querySelectorAll('.popover')) {
+        const trigger = popover.querySelector('[aria-controls]');
+        const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+        trigger.addEventListener('click', () => {
+            const wasOpen = activePopover?.trigger === trigger;
+            closePopover();
+            if (wasOpen) return;
+            panel.classList.remove('hidden');
+            trigger.setAttribute('aria-expanded', 'true');
+            activePopover = { trigger, panel, popover };
         });
+        panel.addEventListener('click', event => {
+            if (event.target.closest('button')) closePopover(!popover.matches('.account-footer'));
+        });
+    }
 
-        // Clear button
-        if (searchClearBtn) {
-            searchClearBtn.addEventListener('click', () => {
-                searchInput.value = '';
-                searchClearBtn.classList.add('hidden');
-                clearSearchFilter();
-                searchInput.focus();
-            });
+    document.addEventListener('click', event => {
+        if (activePopover && !activePopover.popover.contains(event.target)) closePopover();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (activePopover) closePopover(true);
+        else if (historySidebar.classList.contains('mobile-open')) closeSidebar();
+    });
+
+    document.getElementById('sidebar-signin-btn').addEventListener('click', () => {
+        setSidebar(false, true);
+        window.openAuthModal();
+    });
+    document.getElementById('sidebar-profile-btn').addEventListener('click', () => {
+        setSidebar(false, true);
+        window.openProfileModal();
+    });
+    document.getElementById('sidebar-auth-btn').addEventListener('click', performLogout);
+
+    const micButton = document.getElementById('mic-btn');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    micButton.addEventListener('click', () => {
+        if (!SpeechRecognition) {
+            showToast('Voice input is unavailable in this browser', 'info');
+            return;
         }
+        if (recognition) {
+            recognition.stop();
+            return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.lang = document.documentElement.lang;
+        recognition.onresult = event => {
+            const transcript = event.results[0][0].transcript;
+            userInput.value = [userInput.value.trimEnd(), transcript].filter(Boolean).join(' ');
+            userInput.dispatchEvent(new Event('input'));
+            userInput.focus();
+        };
+        recognition.onerror = event => {
+            if (event.error !== 'aborted') showToast('Could not capture voice input', 'warning');
+        };
+        recognition.onend = () => {
+            recognition = null;
+            micButton.setAttribute('aria-pressed', 'false');
+        };
+        try {
+            recognition.start();
+            micButton.setAttribute('aria-pressed', 'true');
+        } catch {
+            recognition = null;
+            showToast('Could not start voice input', 'warning');
+        }
+    });
 
-        // Escape key to close search
-        searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                searchBarContainer.classList.add('hidden');
-                searchChatBtn.classList.remove('active');
-                searchInput.value = '';
-                clearSearchFilter();
-                if (searchClearBtn) searchClearBtn.classList.add('hidden');
-            }
-        });
-    }
-
-    function clearSearchFilter() {
-        const historyItems = historyList.querySelectorAll('.history-item-container');
-        historyItems.forEach(item => item.classList.remove('search-hidden'));
-    }
-
-    // 3. Export Chat Button (file-text icon)
     const exportChatBtn = document.getElementById('export-chat-btn');
-    const mobileExportRowBtn = document.getElementById('mobile-export-row-btn');
 
     function handleExportChat() {
         const messages = chatContainer.querySelectorAll('.message-row');
@@ -1507,37 +1448,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast('Chat exported successfully!', 'success');
     }
 
-    if (exportChatBtn) exportChatBtn.addEventListener('click', handleExportChat);
-    if (mobileExportRowBtn) mobileExportRowBtn.addEventListener('click', handleExportChat);
-
-    // Profile and Auth Row Buttons (Mobile)
-    const mobileProfileRowBtn = document.getElementById('mobile-profile-row-btn');
-    if (mobileProfileRowBtn) {
-        mobileProfileRowBtn.addEventListener('click', () => {
-            window.openProfileModal();
-            document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
-        });
-    }
-
-    const mobileLogoutRowBtn = document.getElementById('mobile-logout-row-btn');
-    if (mobileLogoutRowBtn) {
-        mobileLogoutRowBtn.addEventListener('click', () => {
-            if (typeof performLogout === 'function') performLogout();
-            document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
-        });
-    }
-
-    const mobileAuthRowBtn = document.getElementById('mobile-auth-row-btn');
-    if (mobileAuthRowBtn) {
-        mobileAuthRowBtn.addEventListener('click', () => {
-            if (currentUsername) {
-                performLogout();
-            } else {
-                window.openAuthModal();
-            }
-            document.querySelector('.history-sidebar')?.classList.remove('mobile-open');
-        });
-    }
+    exportChatBtn.addEventListener('click', handleExportChat);
 
     // --- HEADER BUTTONS FUNCTIONALITY ---
 
@@ -1577,27 +1488,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
-    // Mobile Sidebar Toggle
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', () => {
-            const historySidebar = document.querySelector('.history-sidebar');
-            if (historySidebar) {
-                historySidebar.classList.toggle('mobile-open');
-            }
-        });
-    }
-
-    // Close sidebar if clicking outside on mobile
-    document.addEventListener('click', (e) => {
-        const historySidebar = document.querySelector('.history-sidebar');
-        if (historySidebar && historySidebar.classList.contains('mobile-open')) {
-            if (!historySidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
-                historySidebar.classList.remove('mobile-open');
-            }
-        }
-    });
 
     init();
 });

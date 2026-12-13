@@ -172,10 +172,10 @@ def update_profile(current_user):
     data = request.json
     full_name = data.get("full_name", "").strip()
     profile_picture = data.get("profile_picture", "").strip()
-    
+
     if not full_name:
         return jsonify({"message": "Full name is required"}), 400
-    
+
     update_fields = {"full_name": full_name}
     if "profile_picture" in data:
         update_fields["profile_picture"] = profile_picture
@@ -353,7 +353,7 @@ def index():
 @app.route("/api/chat", methods=["POST"])
 def chat():
     data = request.json
-    user_message = data.get("message", "")
+    user_message = data.get("message") or ""
     chat_id = data.get("chat_id")
     image_url = data.get("image_url")
     
@@ -368,11 +368,14 @@ def chat():
         except Exception:
             pass # Invalid token, treat as guest
 
-    if not user_message:
+    if not isinstance(user_message, str) or (not user_message and not image_url):
         return jsonify({"error": "Empty message provided"}), 400
+
+    chat_title = user_message or "Image attachment"
+    if len(chat_title) > 30:
+        chat_title = chat_title[:30] + "..."
         
     if not chat_id and user_id: # If authenticated and no chat_id, create a new chat
-        chat_title = user_message[:30] + "..." if len(user_message) > 30 else user_message
         new_chat = chats_collection.insert_one({
             "user_id": ObjectId(user_id),
             "title": chat_title,
@@ -406,7 +409,7 @@ def chat():
         if chat_obj:
             new_title = chat_obj.get("title", "New Chat")
             if new_title == "New Chat":
-                new_title = user_message[:30] + "..." if len(user_message) > 30 else user_message
+                new_title = chat_title
                 chats_collection.update_one({"_id": ObjectId(chat_id)}, {"$set": {"title": new_title, "updated_at": datetime.datetime.utcnow()}})
             else:
                 chats_collection.update_one({"_id": ObjectId(chat_id)}, {"$set": {"updated_at": datetime.datetime.utcnow()}})
@@ -420,12 +423,13 @@ def chat():
 
     def generate():
         # Step 1: Detect Emotion (synchronously for now before stream)
-        emotion = detect_emotion(user_message)
+        emotion = detect_emotion(user_message) if user_message else "neutral"
         yield f"data: {json.dumps({'emotion': emotion})}\n\n"
         
         tone_instructions = f"The user's detected emotion is '{emotion}'. Adapt your response tone accordingly to match and address this emotion appropriately. Important: Do NOT explicitly output or mention 'User's emotion: {emotion}' in your response text."
 
-        prompt_text = f"You are a helpful AI assistant.\nInstruction for your response style based on user emotion: {tone_instructions}\n\n{context_str}\nUser's message: '{user_message}'"
+        message_prompt = user_message or "Describe the attached image."
+        prompt_text = f"You are a helpful AI assistant.\nInstruction for your response style based on user emotion: {tone_instructions}\n\n{context_str}\nUser's message: '{message_prompt}'"
         
         message_content = prompt_text
         if image_url:
